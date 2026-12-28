@@ -1,0 +1,4351 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>FluxCode — 多言語コードエディタ</title>
+<style>
+:root {
+  --bg-0: #0d1117;
+  --bg-1: #161b22;
+  --bg-2: #1c2128;
+  --bg-3: #262c36;
+  --bg-hover: #2a313c;
+  --bg-active: #1f2937;
+  --border: #30363d;
+  --border-subtle: #21262d;
+  --fg-0: #e6edf3;
+  --fg-1: #c9d1d9;
+  --fg-2: #8b949e;
+  --fg-3: #6e7681;
+  --accent: #58a6ff;
+  --accent-bg: rgba(88, 166, 255, 0.14);
+  --green: #3fb950;
+  --yellow: #d29922;
+  --red: #f85149;
+  --purple: #bc8cff;
+  --cyan: #39c5cf;
+  --orange: #ffa657;
+  --gutter-bg: #0d1117;
+  --line-hl: rgba(88, 166, 255, 0.08);
+  --sel-bg: rgba(88, 166, 255, 0.28);
+  --match-bg: rgba(210, 153, 34, 0.35);
+  --bookmark-color: #58a6ff;
+  --tok-kw: #ff7b72;
+  --tok-str: #a5d6ff;
+  --tok-num: #79c0ff;
+  --tok-com: #8b949e;
+  --tok-fn: #d2a8ff;
+  --tok-type: #ffa657;
+  --tok-op: #ff7b72;
+  --tok-tag: #7ee787;
+  --tok-attr: #79c0ff;
+  --tok-prop: #79c0ff;
+  --tok-macro: #f2cc60;
+  --tok-var: #ffa657;
+  --font-ui: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --tab-h: 36px;
+  --status-h: 28px;
+  --sidebar-w: 248px;
+  --editor-font-size: 13.5px;
+  --editor-line-h: 21px;
+}
+
+html[data-theme="light"] {
+  --bg-0: #ffffff;
+  --bg-1: #f6f8fa;
+  --bg-2: #eef1f5;
+  --bg-3: #e1e6ec;
+  --bg-hover: #e5eaf0;
+  --bg-active: #dce6f5;
+  --border: #d0d7de;
+  --border-subtle: #e5e8ec;
+  --fg-0: #1f2328;
+  --fg-1: #24292f;
+  --fg-2: #57606a;
+  --fg-3: #6e7781;
+  --accent: #0969da;
+  --accent-bg: rgba(9, 105, 218, 0.12);
+  --green: #1a7f37;
+  --yellow: #9a6700;
+  --red: #cf222e;
+  --purple: #8250df;
+  --cyan: #0e7490;
+  --orange: #bc4c00;
+  --gutter-bg: #f6f8fa;
+  --line-hl: rgba(9, 105, 218, 0.06);
+  --sel-bg: rgba(9, 105, 218, 0.22);
+  --match-bg: rgba(212, 167, 44, 0.35);
+  --bookmark-color: #0969da;
+  --tok-kw: #cf222e;
+  --tok-str: #0a3069;
+  --tok-num: #0550ae;
+  --tok-com: #6e7781;
+  --tok-fn: #8250df;
+  --tok-type: #953800;
+  --tok-op: #cf222e;
+  --tok-tag: #116329;
+  --tok-attr: #0550ae;
+  --tok-prop: #0550ae;
+  --tok-macro: #9a6700;
+  --tok-var: #953800;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-0);
+  color: var(--fg-0);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+button { cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+svg.ico {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* App Shell */
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#main-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Slim Activity Bar */
+#activity-bar {
+  width: 42px;
+  background: var(--bg-1);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  gap: 5px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+.act-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-2);
+  position: relative;
+  transition: background 0.12s, color 0.12s;
+}
+.act-btn:hover { background: var(--bg-hover); color: var(--fg-0); }
+.act-btn.active { color: var(--accent); background: var(--accent-bg); }
+.act-spacer { flex: 1; }
+
+/* Sidebar */
+#sidebar {
+  width: var(--sidebar-w);
+  min-width: 180px;
+  max-width: 460px;
+  background: var(--bg-1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width 0.15s ease;
+}
+#sidebar.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  border-right: none;
+}
+
+.side-header {
+  height: var(--tab-h);
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+.side-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-2);
+  transition: background 0.1s, color 0.1s;
+}
+.icon-btn:hover { background: var(--bg-hover); color: var(--fg-0); }
+.icon-btn.active { background: var(--accent-bg); color: var(--accent); }
+
+.side-panel { display: none; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.side-panel.active { display: flex; }
+
+/* Virtualized File Tree */
+#tree-viewport {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  padding: 4px 0;
+}
+#tree-spacer { position: relative; width: 100%; }
+#tree-rows { position: absolute; top: 0; left: 0; right: 0; }
+.tree-row {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 8px;
+  cursor: pointer;
+  color: var(--fg-1);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 5px;
+  margin: 0 4px;
+}
+.tree-row:hover { background: var(--bg-hover); }
+.tree-row.selected { background: var(--accent-bg); color: var(--fg-0); }
+.tree-chevron {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-3);
+  transition: transform 0.12s;
+  flex-shrink: 0;
+}
+.tree-chevron.open { transform: rotate(90deg); }
+.tree-name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.tree-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--yellow);
+  flex-shrink: 0;
+}
+.tree-row-actions { display: none; gap: 2px; flex-shrink: 0; }
+.tree-row:hover .tree-row-actions { display: flex; }
+.file-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+#sidebar-resizer {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+#sidebar-resizer:hover, #sidebar-resizer.dragging { background: var(--accent); }
+
+/* Search Panel */
+.search-box-wrap {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.search-input-row {
+  display: flex;
+  align-items: center;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 6px;
+  height: 30px;
+  gap: 4px;
+}
+.search-input-row:focus-within { border-color: var(--accent); }
+.search-input-row input { flex: 1; font-size: 12px; min-width: 0; }
+.flag-btn {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--fg-2);
+}
+.flag-btn:hover { background: var(--bg-hover); color: var(--fg-0); }
+.flag-btn.active { background: var(--accent-bg); color: var(--accent); }
+.search-meta {
+  font-size: 11px;
+  color: var(--fg-2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.btn-xs {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-3);
+  color: var(--fg-0);
+  white-space: nowrap;
+}
+.btn-xs:hover { background: var(--accent); color: #fff; }
+#search-results { flex: 1; overflow-y: auto; padding: 4px 6px; }
+.sr-file {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-1);
+  padding: 5px 4px 2px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sr-count {
+  font-size: 10px;
+  background: var(--bg-3);
+  color: var(--fg-2);
+  padding: 1px 6px;
+  border-radius: 8px;
+}
+.sr-match {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-2);
+}
+.sr-match:hover { background: var(--bg-hover); color: var(--fg-0); }
+.sr-match .ln { color: var(--fg-3); margin-right: 6px; }
+.sr-match mark { background: var(--match-bg); color: var(--fg-0); border-radius: 2px; padding: 0 1px; }
+
+/* Center Column */
+#center-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Split Workspace */
+#split-workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+#split-workspace.split-vertical { flex-direction: row; }
+#split-workspace.split-horizontal { flex-direction: column; }
+
+.editor-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg-0);
+}
+.editor-pane.pane-secondary { border-left: 1px solid var(--border); }
+#split-workspace.split-horizontal .editor-pane.pane-secondary {
+  border-left: none;
+  border-top: 1px solid var(--border);
+}
+
+/* Tab Bar */
+.tab-bar {
+  height: var(--tab-h);
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.tab-strip {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-strip::-webkit-scrollbar { display: none; }
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--fg-2);
+  background: var(--bg-1);
+  border-right: 1px solid var(--border-subtle);
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 200px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.1s, color 0.1s;
+}
+.tab-item:hover { background: var(--bg-2); color: var(--fg-0); }
+.tab-item.active { background: var(--bg-0); color: var(--fg-0); }
+.tab-item.active::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.tab-item.drag-over { box-shadow: inset 2px 0 0 var(--accent); }
+.tab-item.pinned .tab-name { font-style: italic; }
+.tab-name { overflow: hidden; text-overflow: ellipsis; }
+.tab-dirty {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.tab-pin-btn, .tab-close-btn {
+  width: 18px; height: 18px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-3);
+  font-size: 13px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.tab-pin-btn:hover, .tab-close-btn:hover { background: var(--bg-hover); color: var(--fg-0); }
+.tab-bar-controls {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  gap: 2px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-1);
+  flex-shrink: 0;
+}
+.tab-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 3px;
+}
+
+/* Floating In-File Find & Replace Bar */
+#find-bar {
+  position: absolute;
+  top: 42px;
+  right: 16px;
+  z-index: 60;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  padding: 8px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: min(360px, calc(100% - 32px));
+}
+#find-bar.open { display: flex; }
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.find-row input {
+  flex: 1;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+.find-row input:focus { border-color: var(--accent); }
+.find-count {
+  font-size: 11px;
+  color: var(--fg-2);
+  min-width: 44px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+/* Large File Banner */
+.editor-banner {
+  background: rgba(210, 153, 34, 0.14);
+  border-bottom: 1px solid rgba(210, 153, 34, 0.35);
+  color: var(--fg-0);
+  padding: 6px 12px;
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Code Editor Surface */
+.editor-body {
+  flex: 1;
+  display: flex;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-0);
+}
+.editor-gutter {
+  width: 60px;
+  background: var(--gutter-bg);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+  padding-top: 10px;
+  padding-bottom: 60px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: var(--editor-line-h);
+  color: var(--fg-3);
+  text-align: right;
+  position: relative;
+}
+.gutter-line {
+  height: var(--editor-line-h);
+  padding: 0 6px 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  cursor: pointer;
+}
+.gutter-line.active-ln { color: var(--fg-0); font-weight: 600; }
+.gutter-bm {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: transparent;
+  flex-shrink: 0;
+  margin-right: auto;
+}
+.gutter-line.bookmarked .gutter-bm { background: var(--bookmark-color); }
+.gutter-fold {
+  width: 11px;
+  font-size: 10px;
+  color: var(--fg-3);
+  text-align: center;
+  flex-shrink: 0;
+}
+.gutter-fold:hover { color: var(--fg-0); }
+
+.editor-scroll-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+.editor-pre, .editor-textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 10px 16px 60px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-h);
+  tab-size: 2;
+  -moz-tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  border: none;
+  outline: none;
+  letter-spacing: 0;
+  word-spacing: 0;
+  font-variant-ligatures: none;
+}
+.editor-scroll-wrap.word-wrap .editor-pre,
+.editor-scroll-wrap.word-wrap .editor-textarea {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.editor-pre {
+  pointer-events: none;
+  color: var(--fg-0);
+  z-index: 1;
+  overflow: hidden;
+}
+.editor-textarea {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--accent);
+  resize: none;
+  z-index: 2;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.editor-textarea::selection { background: var(--sel-bg); }
+.editor-textarea.plain-mode { color: var(--fg-0); background: var(--bg-0); }
+
+/* Syntax Token Colors */
+.t-kw { color: var(--tok-kw); font-weight: 500; }
+.t-str { color: var(--tok-str); }
+.t-num { color: var(--tok-num); }
+.t-com { color: var(--tok-com); font-style: italic; }
+.t-fn { color: var(--tok-fn); }
+.t-type { color: var(--tok-type); }
+.t-op { color: var(--tok-op); }
+.t-tag { color: var(--tok-tag); }
+.t-attr { color: var(--tok-attr); }
+.t-prop { color: var(--tok-prop); }
+.t-macro { color: var(--tok-macro); }
+.t-var { color: var(--tok-var); }
+.t-fold-pill {
+  background: var(--bg-3);
+  color: var(--fg-2);
+  border-radius: 3px;
+  padding: 0 5px;
+  font-size: 11px;
+  margin-left: 4px;
+}
+
+.active-line-bar {
+  position: absolute;
+  left: 0; right: 0;
+  height: var(--editor-line-h);
+  background: var(--line-hl);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Binary WASM Inspector View */
+.wasm-viewer {
+  flex: 1;
+  overflow: auto;
+  padding: 18px 22px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--bg-0);
+  color: var(--fg-0);
+  user-select: text;
+}
+.wasm-card {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.wasm-card h3 {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: var(--fg-2);
+  margin-bottom: 10px;
+}
+.wasm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.wasm-stat {
+  background: var(--bg-0);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.wasm-stat-label { font-size: 10.5px; color: var(--fg-2); font-family: var(--font-ui); }
+.wasm-stat-val { font-size: 14px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+.hex-dump { font-size: 12px; line-height: 1.6; white-space: pre; overflow-x: auto; color: var(--fg-1); }
+.hex-addr { color: var(--fg-3); }
+.hex-ascii { color: var(--green); }
+
+/* Empty Editor State */
+.editor-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--fg-2);
+  padding: 24px;
+  text-align: center;
+}
+.kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--fg-1);
+}
+
+/* Autocomplete Popover */
+#autocomplete-box {
+  position: fixed;
+  z-index: 90;
+  min-width: 240px;
+  max-width: 360px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 4px;
+  display: none;
+}
+.ac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ac-item:hover, .ac-item.selected { background: var(--accent-bg); color: var(--fg-0); }
+.ac-kind { font-family: var(--font-ui); font-size: 10px; color: var(--fg-3); }
+
+/* Runner Drawer */
+#runner-drawer {
+  height: 210px;
+  min-height: 110px;
+  max-height: 55dvh;
+  background: var(--bg-1);
+  border-top: 1px solid var(--border);
+  display: none;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+#runner-drawer.open { display: flex; }
+#runner-header {
+  height: 34px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  gap: 8px;
+}
+.runner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-1);
+}
+.runner-pill {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.runner-pill.idle { background: var(--bg-3); color: var(--fg-2); }
+.runner-pill.running { background: rgba(63, 185, 80, 0.2); color: var(--green); }
+.runner-pill.error { background: rgba(248, 81, 73, 0.2); color: var(--red); }
+#runner-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.out-line { white-space: pre-wrap; word-break: break-word; }
+.out-stdout { color: var(--fg-0); }
+.out-stderr { color: var(--red); }
+.out-warn { color: var(--yellow); }
+.out-info { color: var(--fg-2); }
+.out-success { color: var(--green); }
+.out-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Status Bar */
+#status-bar {
+  height: var(--status-h);
+  background: var(--bg-1);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: var(--fg-2);
+  flex-shrink: 0;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#status-bar::-webkit-scrollbar { display: none; }
+.status-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.status-item {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: var(--fg-2);
+  font-size: 11.5px;
+}
+.status-item:hover { background: var(--bg-hover); color: var(--fg-0); }
+.status-cta {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-cta.run { background: rgba(63, 185, 80, 0.16); color: var(--green); }
+.status-cta.run:hover { background: var(--green); color: #fff; }
+.status-cta.preview { background: var(--accent-bg); color: var(--accent); }
+.status-cta.preview:hover { background: var(--accent); color: #fff; }
+
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.48);
+  z-index: 120;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 14px 14px;
+}
+.modal-backdrop.open { display: flex; }
+.palette-box {
+  width: 100%;
+  max-width: 560px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.palette-input-wrap {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  gap: 8px;
+}
+.palette-input-wrap input { flex: 1; font-size: 13.5px; color: var(--fg-0); }
+.palette-list { max-height: 360px; overflow-y: auto; padding: 6px; }
+.palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--fg-1);
+}
+.palette-item:hover, .palette-item.selected { background: var(--accent-bg); color: var(--fg-0); }
+.palette-sub { font-size: 11px; color: var(--fg-3); font-family: var(--font-mono); }
+
+.dialog-box {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dialog-title { font-size: 14.5px; font-weight: 700; color: var(--fg-0); }
+.dialog-desc { font-size: 12.5px; color: var(--fg-2); line-height: 1.55; }
+.dialog-input {
+  width: 100%;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--fg-0);
+}
+.dialog-input:focus { border-color: var(--accent); }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.btn { padding: 6px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600; }
+.btn-secondary { background: var(--bg-3); color: var(--fg-0); }
+.btn-secondary:hover { background: var(--bg-hover); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-danger { background: var(--red); color: #fff; }
+
+/* Shortcut Guide Table */
+.help-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  font-size: 12px;
+  color: var(--fg-1);
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Language Picker */
+#lang-popover {
+  position: fixed;
+  bottom: 34px;
+  right: 12px;
+  width: 250px;
+  max-height: 360px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 110;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+#lang-popover.open { display: flex; }
+#lang-search { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); font-size: 12px; }
+#lang-list { flex: 1; overflow-y: auto; padding: 4px; }
+.lang-opt {
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+.lang-opt:hover, .lang-opt.active { background: var(--accent-bg); color: var(--fg-0); }
+.lang-ext { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-3); }
+
+/* Toast */
+#toast-stack {
+  position: fixed;
+  bottom: 38px;
+  right: 14px;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--fg-0);
+  padding: 8px 13px;
+  border-radius: 7px;
+  font-size: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+/* Zen Mode */
+body.zen-mode #activity-bar,
+body.zen-mode #sidebar,
+body.zen-mode #sidebar-resizer,
+body.zen-mode .tab-bar,
+body.zen-mode #runner-drawer,
+body.zen-mode #status-bar { display: none !important; }
+#zen-exit-btn {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 140;
+  display: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--fg-1);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+#zen-exit-btn:hover { opacity: 1; color: var(--fg-0); }
+body.zen-mode #zen-exit-btn { display: inline-flex; align-items: center; gap: 5px; }
+
+@media (max-width: 720px) {
+  #sidebar {
+    position: absolute;
+    top: 0; bottom: 0; left: 42px;
+    z-index: 40;
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.45);
+  }
+  #sidebar-resizer { display: none; }
+  .status-hide-sm { display: none; }
+}
+
+/* iPad & Touch Optimization */
+:root {
+  --app-height: 100dvh;
+}
+html, body, #app {
+  height: var(--app-height);
+}
+#app {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+#sidebar-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  z-index: 35;
+  display: none;
+}
+#sidebar-backdrop.open { display: block; }
+
+/* Touch Coding Key Accessory Bar (iPad / Tablet) */
+#touch-key-bar {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: var(--bg-2);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  flex-shrink: 0;
+}
+#touch-key-bar::-webkit-scrollbar { display: none; }
+#touch-key-bar.open { display: flex; }
+.tkey {
+  min-width: 36px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  color: var(--fg-0);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+.tkey:active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Empty Tree & Empty Editor Actions */
+.tree-empty {
+  padding: 20px 14px;
+  text-align: center;
+  color: var(--fg-2);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 6px;
+}
+.empty-cta {
+  padding: 9px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-1);
+  color: var(--fg-0);
+  touch-action: manipulation;
+}
+.empty-cta.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.empty-cta:hover { filter: brightness(1.08); }
+
+.tab-add-btn {
+  width: 32px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-2);
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.tab-add-btn:hover { background: var(--bg-hover); color: var(--fg-0); }
+
+/* iPad-safe Preview Modal Fallback */
+#preview-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: var(--bg-0);
+  display: none;
+  flex-direction: column;
+}
+#preview-modal.open { display: flex; }
+#preview-modal-bar {
+  height: 42px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#preview-iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: #fff;
+}
+
+@media (pointer: coarse) {
+  :root { --tab-h: 42px; --status-h: 34px; }
+  .act-btn { width: 38px; height: 38px; }
+  #activity-bar { width: 48px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .tree-row { height: 36px; font-size: 13.5px; }
+  .tree-row-actions { display: flex; }
+  .tab-item { padding: 0 12px; font-size: 13px; }
+  .tab-pin-btn, .tab-close-btn { width: 24px; height: 24px; font-size: 15px; }
+  .status-item, .status-cta { height: 28px; padding: 0 9px; font-size: 12px; }
+  input, textarea { font-size: 16px; }
+  .editor-textarea, .editor-pre { font-size: var(--editor-font-size); }
+}
+@media (max-width: 900px) {
+  #sidebar {
+    position: absolute;
+    top: 0; bottom: 0; left: 48px;
+    z-index: 40;
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.45);
+  }
+  #sidebar-resizer { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <button id="zen-exit-btn" title="集中モードを終了 (Esc)">集中モードを終了</button>
+
+  <div id="main-row">
+    <!-- アクティビティバー -->
+    <nav id="activity-bar" aria-label="ワークスペース操作">
+      <button class="act-btn active" id="act-explorer" title="エクスプローラー (Ctrl+B)">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </button>
+      <button class="act-btn" id="act-search" title="プロジェクト横断検索・置換 (Ctrl+Shift+F)">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
+      <button class="act-btn" id="act-runner" title="実行・出力コンソール (Ctrl+J)">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      </button>
+      <button class="act-btn" id="act-palette" title="コマンドパレット (Ctrl+Shift+P)">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+      </button>
+      <div class="act-spacer"></div>
+      <button class="act-btn" id="act-open-folder" title="ローカルのフォルダ／ファイルを開く">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
+      <button class="act-btn" id="act-zen" title="集中モード / Zenモード (Ctrl+Shift+Z)">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+      <button class="act-btn" id="act-help" title="ショートカット一覧・使い方">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+    </nav>
+
+    <!-- サイドバー -->
+    <aside id="sidebar">
+      <div class="side-panel active" id="panel-explorer">
+        <div class="side-header">
+          <span class="side-title" id="workspace-title">ワークスペース</span>
+          <div class="side-actions">
+            <button class="icon-btn" id="btn-new-file" title="新しいファイルを作成">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-new-folder" title="新しいフォルダを作成">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-collapse-all" title="フォルダをすべて閉じる">
+              <svg class="ico" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="tree-viewport">
+          <div id="tree-spacer"><div id="tree-rows"></div></div>
+        </div>
+      </div>
+
+      <div class="side-panel" id="panel-search">
+        <div class="side-header">
+          <span class="side-title">プロジェクト検索・置換</span>
+          <div class="side-actions">
+            <button class="icon-btn" id="btn-clear-search" title="検索条件をクリア">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="search-box-wrap">
+          <div class="search-input-row">
+            <input type="text" id="search-query" placeholder="全ファイルから検索..." autocomplete="off">
+            <button class="flag-btn" id="flag-case" title="大文字・小文字を区別">Aa</button>
+            <button class="flag-btn" id="flag-word" title="単語単位で一致">W</button>
+            <button class="flag-btn" id="flag-regex" title="正規表現を使用">.*</button>
+          </div>
+          <div class="search-input-row">
+            <input type="text" id="replace-query" placeholder="置換後のテキスト..." autocomplete="off">
+            <button class="btn-xs" id="btn-replace-all" title="一致した全ファイルを一括置換">一括置換</button>
+          </div>
+          <div class="search-meta">
+            <span id="search-summary">キーワードを入力して検索</span>
+          </div>
+        </div>
+        <div id="search-results"></div>
+      </div>
+    </aside>
+
+    <div id="sidebar-backdrop"></div>
+    <div id="sidebar-resizer"></div>
+
+    <!-- メインエディタ領域 -->
+    <main id="center-col">
+      <!-- ファイル内検索・置換バー (Ctrl+F) -->
+      <div id="find-bar">
+        <div class="find-row">
+          <input type="text" id="find-input" placeholder="このファイル内を検索..." autocomplete="off">
+          <span class="find-count" id="find-count">0/0</span>
+          <button class="icon-btn" id="btn-find-prev" title="前の一致 (Shift+Enter)">↑</button>
+          <button class="icon-btn" id="btn-find-next" title="次の一致 (Enter)">↓</button>
+          <button class="icon-btn" id="btn-find-close" title="閉じる (Esc)">×</button>
+        </div>
+        <div class="find-row">
+          <input type="text" id="find-replace-input" placeholder="置換後の文字..." autocomplete="off">
+          <button class="btn-xs" id="btn-find-replace-one">置換</button>
+          <button class="btn-xs" id="btn-find-replace-all">すべて</button>
+        </div>
+      </div>
+
+      <div id="split-workspace">
+        <!-- ペイン 0 -->
+        <section class="editor-pane focused" id="pane-0" data-pane="0">
+          <div class="tab-bar">
+            <div class="tab-strip" id="tabs-0"></div>
+            <button class="tab-add-btn" id="btn-tab-new" title="新しいファイルを作成">＋</button>
+            <div class="tab-bar-controls">
+              <button class="icon-btn" id="btn-copy-all" title="コードをすべてコピー">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-undo" title="元に戻す (Ctrl+Z)">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-redo" title="やり直す (Ctrl+Y)">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-find-open" title="ファイル内検索・置換 (Ctrl+F)">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-format" title="コード整形 (Shift+Alt+F)">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-save" title="保存 (Ctrl+S)">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-download-file" title="このファイルをダウンロード">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+              <span class="tab-sep"></span>
+              <button class="icon-btn" id="btn-jump-back" title="前の位置に戻る (Alt+←)">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-jump-fwd" title="次の位置に進む (Alt+→)">
+                <svg class="ico" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-split-v" title="左右に画面分割">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-split-h" title="上下に画面分割">
+                <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="editor-banner" id="banner-0" style="display:none;"></div>
+          <div class="editor-body" id="body-0"></div>
+        </section>
+
+        <!-- ペイン 1 (分割ビュー) -->
+        <section class="editor-pane pane-secondary" id="pane-1" data-pane="1" style="display:none;">
+          <div class="tab-bar">
+            <div class="tab-strip" id="tabs-1"></div>
+            <div class="tab-bar-controls">
+              <button class="icon-btn" id="btn-close-split" title="分割画面を閉じる">
+                <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="editor-banner" id="banner-1" style="display:none;"></div>
+          <div class="editor-body" id="body-1"></div>
+        </section>
+      </div>
+
+      <!-- 出力・実行コンソール -->
+      <section id="runner-drawer">
+        <div id="runner-header">
+          <div class="runner-title">
+            <span>実行・出力コンソール</span>
+            <span class="runner-pill idle" id="runner-status">待機中</span>
+          </div>
+          <div class="side-actions">
+            <button class="btn-xs" id="btn-runner-run">実行</button>
+            <button class="btn-xs" id="btn-runner-stop" disabled style="color:var(--red);">強制停止</button>
+            <button class="icon-btn" id="btn-runner-clear" title="ログを消去">
+              <svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+            <button class="icon-btn" id="btn-runner-close" title="パネルを閉じる">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="runner-output"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- iPad・タッチ用 記号クイック入力バー -->
+  <div id="touch-key-bar" aria-label="記号クイック入力">
+    <button class="tkey" data-key="TAB">Tab</button>
+    <button class="tkey" data-pair="{}">{ }</button>
+    <button class="tkey" data-pair="()">( )</button>
+    <button class="tkey" data-pair="[]">[ ]</button>
+    <button class="tkey" data-pair="<>">&lt; &gt;</button>
+    <button class="tkey" data-pair='""'>" "</button>
+    <button class="tkey" data-pair="''">' '</button>
+    <button class="tkey" data-pair="``">` `</button>
+    <button class="tkey" data-ins=";">;</button>
+    <button class="tkey" data-ins=":">:</button>
+    <button class="tkey" data-ins="=">=</button>
+    <button class="tkey" data-ins=" => ">=&gt;</button>
+    <button class="tkey" data-ins="/">/</button>
+    <button class="tkey" data-ins="\">\</button>
+    <button class="tkey" data-ins="_">_</button>
+    <button class="tkey" data-ins="-">-</button>
+    <button class="tkey" data-ins="+">+</button>
+    <button class="tkey" data-move="-1">←</button>
+    <button class="tkey" data-move="1">→</button>
+  </div>
+
+  <!-- ボトムステータスバー -->
+  <footer id="status-bar">
+    <div class="status-group">
+      <button class="status-item" id="st-sidebar" title="サイドバー切替 (Ctrl+B)">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <button class="status-item" id="st-cursor" title="指定行へジャンプ (Ctrl+G)">1行, 1列</button>
+      <span class="status-item status-hide-sm" id="st-venv" style="display:none;color:var(--green);">仮想環境: .venv</span>
+      <button class="status-item status-hide-sm" id="st-bookmarks" style="display:none;color:var(--accent);" title="次のブックマークへ移動 (F2)">しおり: 0</button>
+    </div>
+    <div class="status-group">
+      <button class="status-item" id="st-touchbar" title="記号クイック入力バーを表示／非表示">記号バー</button>
+      <button class="status-item status-hide-sm" id="st-font-dec" title="文字を小さく">A-</button>
+      <button class="status-item status-hide-sm" id="st-font-inc" title="文字を大きく">A+</button>
+      <button class="status-item status-hide-sm" id="st-wrap" title="行の折り返し切替">折り返し: OFF</button>
+      <button class="status-item status-hide-sm" id="st-indent" title="インデント設定を切替">スペース: 2</button>
+      <span class="status-item status-hide-sm" id="st-encoding">UTF-8</span>
+      <button class="status-item" id="st-lang" title="言語モードを変更">テキスト</button>
+      <button class="status-item" id="st-theme" title="ダーク／ライト切替">ダーク</button>
+      <button class="status-cta run" id="st-run" title="現在のファイルを実行 (Ctrl+Enter)">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>実行</span>
+      </button>
+      <button class="status-cta preview" id="st-preview" title="エディタUIなしで別タブプレビュー (Ctrl+Shift+V)">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        <span>プレビュー</span>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- 補完ポップアップ -->
+<div id="autocomplete-box"></div>
+
+<!-- 言語選択ポップオーバー -->
+<div id="lang-popover">
+  <input type="text" id="lang-search" placeholder="24言語から絞り込み..." autocomplete="off">
+  <div id="lang-list"></div>
+</div>
+
+<!-- コマンドパレット / クイックオープン -->
+<div class="modal-backdrop" id="palette-modal">
+  <div class="palette-box">
+    <div class="palette-input-wrap">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="palette-input" placeholder="先頭に > でコマンド検索、そのまま入力でファイルを開く..." autocomplete="off">
+    </div>
+    <div class="palette-list" id="palette-list"></div>
+  </div>
+</div>
+
+<!-- 汎用ダイアログモーダル -->
+<div class="modal-backdrop" id="dialog-modal">
+  <div class="dialog-box">
+    <div class="dialog-title" id="dialog-title">確認</div>
+    <div class="dialog-desc" id="dialog-desc" style="display:none;"></div>
+    <input type="text" class="dialog-input" id="dialog-input" style="display:none;" autocomplete="off">
+    <div class="dialog-footer">
+      <button class="btn btn-secondary" id="dialog-cancel">キャンセル</button>
+      <button class="btn btn-primary" id="dialog-ok">決定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ショートカット・使い方モーダル -->
+<div class="modal-backdrop" id="help-modal">
+  <div class="dialog-box" style="max-width:480px;">
+    <div class="dialog-title">ショートカット一覧・便利な使い方</div>
+    <div class="help-grid">
+      <span>クイックオープン（ファイル検索）</span><span class="kbd">Ctrl + P</span>
+      <span>コマンドパレット</span><span class="kbd">Ctrl + Shift + P</span>
+      <span>このファイル内を検索・置換</span><span class="kbd">Ctrl + F</span>
+      <span>プロジェクト横断検索・置換</span><span class="kbd">Ctrl + Shift + F</span>
+      <span>現在のファイルを実行</span><span class="kbd">Ctrl + Enter</span>
+      <span>別タブで単独プレビュー</span><span class="kbd">Ctrl + Shift + V</span>
+      <span>保存（ブラウザ自動保存対応）</span><span class="kbd">Ctrl + S</span>
+      <span>コード整形（JSON / HTML / CSS / JS等）</span><span class="kbd">Shift + Alt + F</span>
+      <span>コメント行のトグル</span><span class="kbd">Ctrl + /</span>
+      <span>同じ単語を一括編集（マルチカーソル置換）</span><span class="kbd">Ctrl + D</span>
+      <span>行の上下移動</span><span class="kbd">Alt + ↑ / ↓</span>
+      <span>補完・スニペット候補を表示</span><span class="kbd">Ctrl + Space</span>
+      <span>指定行へジャンプ</span><span class="kbd">Ctrl + G</span>
+      <span>ブックマーク切替 / 次へ移動</span><span class="kbd">行番号クリック / F2</span>
+      <span>閉じたタブを開き直す</span><span class="kbd">Ctrl + Shift + T</span>
+      <span>集中モード（Zenモード）</span><span class="kbd">Ctrl + Shift + Z</span>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" id="btn-help-close">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- iPad向けフルスクリーンプレビュー（ポップアップブロック時フォールバック） -->
+<div id="preview-modal">
+  <div id="preview-modal-bar">
+    <span id="preview-modal-title" style="font-weight:700;font-size:13px;">プレビュー</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a id="preview-open-tab" class="btn btn-secondary" target="_blank" rel="noopener" style="text-decoration:none;">別タブで開く</a>
+      <button class="btn btn-primary" id="btn-preview-modal-close">エディタに戻る</button>
+    </div>
+  </div>
+  <iframe id="preview-iframe" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+</div>
+
+<input type="file" id="hidden-file-input" multiple style="display:none;">
+<div id="toast-stack"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. 言語レジストリ（全24言語以上＋自動判定）
+   * ========================================================================= */
+  const IGNORED_DIRS = new Set([
+    'node_modules', '.git', '__pycache__', '.venv', 'venv',
+    'Library', 'Binaries', 'Intermediate', 'target', 'build', 'dist'
+  ]);
+
+  const LANGUAGES = [
+    { id: 'html', name: 'HTML', badge: '<>', color: '#e34c26', exts: ['.html', '.htm'], comment: '<!-- -->', mode: 'markup',
+      keywords: ['html','head','body','div','span','script','style','link','meta','canvas','section','main','header','footer','button','input','form'] },
+    { id: 'css', name: 'CSS', badge: '#', color: '#8f72e8', exts: ['.css', '.scss'], comment: '/* */', mode: 'css',
+      keywords: ['display','flex','grid','position','color','background','border','margin','padding','font-size','transition','transform','@media','@keyframes',':root'] },
+    { id: 'javascript', name: 'JavaScript', badge: 'JS', color: '#f1e05a', exts: ['.js', '.mjs', '.cjs', '.jsx'], shebang: /node/, comment: '//', mode: 'clike',
+      keywords: ['const','let','var','function','return','if','else','for','while','do','switch','case','break','continue','class','extends','new','this','super','import','export','default','from','async','await','try','catch','finally','throw','typeof','instanceof','in','of','null','undefined','true','false','yield','static','get','set'],
+      types: ['Array','Object','String','Number','Boolean','Promise','Map','Set','Date','RegExp','Error','Math','JSON','console','window','document','WebAssembly','Uint8Array'] },
+    { id: 'typescript', name: 'TypeScript', badge: 'TS', color: '#3178c6', exts: ['.ts', '.mts', '.tsx'], comment: '//', mode: 'clike',
+      keywords: ['const','let','var','function','return','if','else','for','while','switch','case','break','continue','class','extends','implements','interface','type','enum','namespace','readonly','private','public','protected','abstract','as','is','keyof','infer','new','this','import','export','default','from','async','await','try','catch','finally','throw','null','undefined','true','false','never','unknown','any','void'],
+      types: ['string','number','boolean','bigint','symbol','Record','Partial','Required','Readonly','Pick','Omit','Promise','Array','Map','Set'] },
+    { id: 'python', name: 'Python', badge: 'PY', color: '#3572a5', exts: ['.py', '.pyw'], shebang: /python/, comment: '#', mode: 'hash',
+      keywords: ['def','class','return','if','elif','else','for','while','break','continue','pass','import','from','as','with','try','except','finally','raise','yield','lambda','async','await','global','nonlocal','and','or','not','in','is','None','True','False','match','case','del','assert'],
+      types: ['int','float','str','bool','list','dict','set','tuple','bytes','range','len','print','open','enumerate','zip','map','filter','super','object','Exception'] },
+    { id: 'java', name: 'Java', badge: 'JV', color: '#b07219', exts: ['.java'], comment: '//', mode: 'clike',
+      keywords: ['public','private','protected','class','interface','enum','extends','implements','static','final','void','return','if','else','for','while','do','switch','case','break','continue','new','this','super','import','package','try','catch','finally','throw','throws','synchronized','abstract','record','var','null','true','false'],
+      types: ['int','long','double','float','boolean','char','byte','short','String','Object','List','Map','Set','Optional','System','Integer'] },
+    { id: 'kotlin', name: 'Kotlin', badge: 'KT', color: '#a97bff', exts: ['.kt', '.kts'], comment: '//', mode: 'clike',
+      keywords: ['fun','val','var','class','object','interface','data','sealed','enum','companion','override','open','abstract','private','public','internal','protected','return','if','else','when','for','while','do','break','continue','in','is','as','try','catch','finally','throw','import','package','suspend','null','true','false','this','super'],
+      types: ['Int','Long','Double','Float','Boolean','String','Unit','Any','Nothing','List','MutableList','Map','Set','Pair'] },
+    { id: 'swift', name: 'Swift', badge: 'SW', color: '#f05138', exts: ['.swift'], comment: '//', mode: 'clike',
+      keywords: ['func','let','var','class','struct','enum','protocol','extension','import','return','if','else','guard','switch','case','default','for','in','while','repeat','break','continue','try','catch','throw','throws','async','await','actor','public','private','fileprivate','internal','static','mutating','init','deinit','self','Self','nil','true','false'],
+      types: ['Int','Double','Float','Bool','String','Array','Dictionary','Set','Optional','Void','Any','Error','Task'] },
+    { id: 'csharp', name: 'C# (Unity対応)', badge: 'C#', color: '#2ea043', exts: ['.cs'], comment: '//', mode: 'clike',
+      keywords: ['using','namespace','class','struct','interface','enum','record','public','private','protected','internal','static','readonly','const','virtual','override','abstract','sealed','async','await','void','return','if','else','switch','case','for','foreach','in','while','do','break','continue','new','this','base','try','catch','finally','throw','var','null','true','false','get','set'],
+      types: ['int','float','double','bool','string','char','byte','long','decimal','object','List','Dictionary','Task','MonoBehaviour','GameObject','Transform','Vector2','Vector3','Quaternion','Rigidbody','Collider','Time','Input','Debug','SerializeField'] },
+    { id: 'c', name: 'C言語', badge: 'C', color: '#8b949e', exts: ['.c', '.h'], comment: '//', mode: 'clike',
+      keywords: ['auto','break','case','const','continue','default','do','else','enum','extern','for','goto','if','inline','register','restrict','return','sizeof','static','struct','switch','typedef','union','volatile','while','NULL'],
+      types: ['void','char','short','int','long','float','double','signed','unsigned','size_t','uint8_t','uint32_t','int32_t','bool','FILE'] },
+    { id: 'cpp', name: 'C++ (Unreal対応)', badge: 'C++', color: '#f34b7d', exts: ['.cpp', '.cc', '.cxx', '.hpp', '.hh'], comment: '//', mode: 'clike',
+      keywords: ['alignas','auto','break','case','catch','class','const','constexpr','continue','default','delete','do','else','enum','explicit','export','extern','false','for','friend','if','inline','mutable','namespace','new','noexcept','nullptr','operator','override','final','private','protected','public','return','sizeof','static','struct','switch','template','this','throw','true','try','typedef','typename','using','virtual','volatile','while'],
+      types: ['void','bool','char','int','long','float','double','size_t','std','string','vector','unique_ptr','shared_ptr','UCLASS','UPROPERTY','UFUNCTION','GENERATED_BODY','AActor','UObject','FVector','FRotator','FString','TArray','UE_LOG'] },
+    { id: 'go', name: 'Go', badge: 'GO', color: '#00add8', exts: ['.go'], comment: '//', mode: 'clike',
+      keywords: ['package','import','func','return','var','const','type','struct','interface','map','chan','go','defer','select','case','default','if','else','for','range','switch','break','continue','fallthrough','goto','nil','true','false','iota'],
+      types: ['int','int64','uint','float64','bool','string','byte','rune','error','any','make','len','cap','append','fmt'] },
+    { id: 'rust', name: 'Rust', badge: 'RS', color: '#dea584', exts: ['.rs'], comment: '//', mode: 'clike',
+      keywords: ['fn','let','mut','const','static','pub','crate','mod','use','struct','enum','trait','impl','for','in','while','loop','if','else','match','return','break','continue','where','as','ref','move','async','await','unsafe','extern','type','self','Self','true','false'],
+      types: ['i8','i16','i32','i64','u8','u16','u32','u64','usize','f32','f64','bool','char','str','String','Vec','Option','Result','Some','None','Ok','Err','Box','Arc'] },
+    { id: 'php', name: 'PHP', badge: 'PHP', color: '#7a86b8', exts: ['.php'], comment: '//', mode: 'clike',
+      keywords: ['function','class','interface','trait','extends','implements','public','private','protected','static','final','abstract','return','if','elseif','else','foreach','for','while','do','switch','case','break','continue','new','echo','print','use','namespace','try','catch','finally','throw','array','match','fn','null','true','false'],
+      types: ['int','float','string','bool','void','mixed','iterable','object','callable'] },
+    { id: 'ruby', name: 'Ruby', badge: 'RB', color: '#e05561', exts: ['.rb'], shebang: /ruby/, comment: '#', mode: 'hash',
+      keywords: ['def','end','class','module','if','elsif','else','unless','case','when','while','until','for','in','do','begin','rescue','ensure','raise','return','yield','break','next','redo','require','require_relative','include','extend','attr_accessor','attr_reader','nil','true','false','self','super'],
+      types: ['String','Integer','Float','Array','Hash','Symbol','Regexp','File','IO','Time','puts','print'] },
+    { id: 'gdscript', name: 'GDScript (Godot)', badge: 'GD', color: '#478cbf', exts: ['.gd', '.tscn', '.tres'], comment: '#', mode: 'hash',
+      keywords: ['extends','class_name','func','var','const','enum','signal','static','return','if','elif','else','for','while','match','break','continue','pass','and','or','not','in','is','as','await','preload','load','self','super','null','true','false','@export','@onready','@tool'],
+      types: ['int','float','bool','String','Vector2','Vector3','Transform2D','Transform3D','Color','Array','Dictionary','Node','Node2D','Node3D','CharacterBody2D','CharacterBody3D','PackedScene','Input','Engine','print'] },
+    { id: 'sql', name: 'SQL', badge: 'SQL', color: '#e38c00', exts: ['.sql'], comment: '--', mode: 'sql',
+      keywords: ['SELECT','FROM','WHERE','INSERT','INTO','VALUES','UPDATE','SET','DELETE','CREATE','TABLE','DROP','ALTER','INDEX','JOIN','INNER','LEFT','RIGHT','OUTER','ON','GROUP','BY','ORDER','ASC','DESC','HAVING','LIMIT','OFFSET','DISTINCT','AS','AND','OR','NOT','NULL','IS','IN','BETWEEN','LIKE','UNION','PRIMARY','KEY','FOREIGN','REFERENCES','DEFAULT','UNIQUE','CASE','WHEN','THEN','ELSE','END','COUNT','SUM','AVG','MIN','MAX'],
+      types: ['INT','INTEGER','BIGINT','VARCHAR','TEXT','BOOLEAN','DATE','TIMESTAMP','DECIMAL','FLOAT','JSONB'] },
+    { id: 'json', name: 'JSON', badge: '{}', color: '#cbcb41', exts: ['.json', '.jsonc'], comment: '//', mode: 'json', keywords: ['true','false','null'] },
+    { id: 'xml', name: 'XML', badge: 'XML', color: '#3897f0', exts: ['.xml', '.svg', '.csproj'], comment: '<!-- -->', mode: 'markup', keywords: [] },
+    { id: 'yaml', name: 'YAML', badge: 'YML', color: '#e05252', exts: ['.yaml', '.yml'], comment: '#', mode: 'yaml', keywords: ['true','false','null','yes','no'] },
+    { id: 'markdown', name: 'Markdown', badge: 'MD', color: '#58a6ff', exts: ['.md', '.markdown'], comment: '<!-- -->', mode: 'markdown', keywords: [] },
+    { id: 'bash', name: 'Bash / Shell', badge: 'SH', color: '#89e051', exts: ['.sh', '.bash', '.zsh'], shebang: /(bash|sh|zsh)/, comment: '#', mode: 'hash',
+      keywords: ['if','then','else','elif','fi','for','in','do','done','while','until','case','esac','function','return','local','export','readonly','unset','exit','echo','printf','read','cd','pwd','ls','mkdir','rm','cp','mv','grep','sed','awk','curl','chmod','set','source'],
+      types: ['true','false','PATH','HOME','USER'] },
+    { id: 'powershell', name: 'PowerShell', badge: 'PS1', color: '#4b9cd3', exts: ['.ps1', '.psm1', '.psd1'], comment: '#', mode: 'powershell',
+      keywords: ['function','param','begin','process','end','if','elseif','else','switch','for','foreach','while','do','until','break','continue','return','try','catch','finally','throw','class','enum','using','filter','in','$true','$false','$null'],
+      types: ['Write-Host','Write-Output','Get-ChildItem','Get-Content','Set-Content','Where-Object','ForEach-Object','Select-Object','Invoke-WebRequest','Test-Path','Join-Path','New-Item'] },
+    { id: 'lua', name: 'Lua', badge: 'LUA', color: '#6b8afd', exts: ['.lua'], shebang: /lua/, comment: '--', mode: 'lua',
+      keywords: ['local','function','end','if','then','elseif','else','for','in','do','while','repeat','until','break','return','and','or','not','nil','true','false','require'],
+      types: ['table','string','math','io','os','coroutine','pairs','ipairs','print','type','tonumber','tostring','pcall','setmetatable'] },
+    { id: 'wat', name: 'WebAssembly (WAT)', badge: 'WAT', color: '#8a76ff', exts: ['.wat', '.wast'], comment: ';;', mode: 'wat',
+      keywords: ['module','func','param','result','local','global','memory','table','export','import','data','elem','start','type','call','call_indirect','block','loop','if','else','end','br','br_if','return','drop','select','local.get','local.set','local.tee','global.get','global.set','i32.const','i32.add','i32.sub','i32.mul','i32.div_s','i32.rem_s','i32.eq','i32.lt_s','i32.gt_s','i64.const','f32.const','f64.const','f64.add','f64.mul'],
+      types: ['i32','i64','f32','f64','v128','funcref','externref','mut'] },
+    { id: 'wasm', name: 'WebAssembly バイナリ', badge: 'WSM', color: '#8a76ff', exts: ['.wasm'], comment: '', mode: 'binary', keywords: [] },
+    { id: 'plaintext', name: 'プレーンテキスト', badge: 'TXT', color: '#8b949e', exts: ['.txt', '.log'], comment: '', mode: 'plain', keywords: [] }
+  ];
+
+  const LANG_BY_ID = Object.fromEntries(LANGUAGES.map(l => [l.id, l]));
+
+  function detectLanguage(path, content = '') {
+    const lower = path.toLowerCase();
+    const base = lower.split('/').pop();
+    if (base === 'dockerfile' || base === 'makefile') return 'bash';
+    for (const lang of LANGUAGES) {
+      if (lang.exts.some(ext => lower.endsWith(ext))) return lang.id;
+    }
+    if (content && content.startsWith('#!')) {
+      const firstLine = content.slice(0, 120);
+      for (const lang of LANGUAGES) {
+        if (lang.shebang && lang.shebang.test(firstLine)) return lang.id;
+      }
+    }
+    return 'plaintext';
+  }
+
+  /* =========================================================================
+   * 2. シンタックスハイライター
+   * ========================================================================= */
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightLine(line, langId, stateObj) {
+    const lang = LANG_BY_ID[langId] || LANG_BY_ID.plaintext;
+    if (lang.mode === 'plain' || lang.mode === 'binary') return escHtml(line);
+    if (lang.mode === 'markdown') return highlightMarkdown(line);
+    if (lang.mode === 'markup') return highlightMarkup(line);
+    if (lang.mode === 'css') return highlightCss(line, stateObj);
+    if (lang.mode === 'json') return highlightJson(line);
+    if (lang.mode === 'yaml') return highlightYaml(line);
+    if (lang.mode === 'wat') return highlightWat(line, lang);
+    return highlightGenericCode(line, lang, stateObj);
+  }
+
+  function highlightMarkdown(line) {
+    if (/^\s*#{1,6}\s/.test(line)) return `<span class="t-kw">${escHtml(line)}</span>`;
+    if (/^\s*```/.test(line)) return `<span class="t-com">${escHtml(line)}</span>`;
+    if (/^\s*>\s?/.test(line)) return `<span class="t-com">${escHtml(line)}</span>`;
+    let out = escHtml(line);
+    out = out.replace(/(`[^`]+`)/g, '<span class="t-str">$1</span>');
+    out = out.replace(/(\*\*[^*]+\*\*)/g, '<span class="t-type">$1</span>');
+    out = out.replace(/(\[[^\]]+\]\([^)]+\))/g, '<span class="t-fn">$1</span>');
+    return out;
+  }
+
+  function highlightMarkup(line) {
+    let out = '', i = 0, n = line.length;
+    while (i < n) {
+      if (line.startsWith('<!--', i)) {
+        const end = line.indexOf('-->', i + 4);
+        const chunk = end === -1 ? line.slice(i) : line.slice(i, end + 3);
+        out += `<span class="t-com">${escHtml(chunk)}</span>`;
+        i += chunk.length;
+      } else if (line[i] === '<') {
+        const close = line.indexOf('>', i);
+        const tag = close === -1 ? line.slice(i) : line.slice(i, close + 1);
+        const inner = escHtml(tag).replace(
+          /^(&lt;\/?)([\w:-]+)([\s\S]*?)(\/?&gt;)?$/,
+          (_, o, name, attrs, c) => {
+            const styledAttrs = attrs.replace(/([\w:-]+)(=)("[^"]*"|'[^']*')/g,
+              '<span class="t-attr">$1</span>$2<span class="t-str">$3</span>');
+            return `<span class="t-op">${o}</span><span class="t-tag">${name}</span>${styledAttrs}<span class="t-op">${c || ''}</span>`;
+          }
+        );
+        out += inner;
+        i += tag.length;
+      } else {
+        const next = line.indexOf('<', i);
+        const txt = next === -1 ? line.slice(i) : line.slice(i, next);
+        out += escHtml(txt);
+        i += txt.length;
+      }
+    }
+    return out;
+  }
+
+  function highlightCss(line, st) {
+    let out = '', i = 0, n = line.length;
+    while (i < n) {
+      if (st.inBlockComment) {
+        const end = line.indexOf('*/', i);
+        const chunk = end === -1 ? line.slice(i) : line.slice(i, end + 2);
+        out += `<span class="t-com">${escHtml(chunk)}</span>`;
+        i += chunk.length;
+        if (end !== -1) st.inBlockComment = false;
+      } else if (line.startsWith('/*', i)) {
+        st.inBlockComment = true;
+      } else if (line[i] === '"' || line[i] === "'") {
+        const q = line[i]; let j = i + 1;
+        while (j < n && line[j] !== q) { if (line[j] === '\\') j++; j++; }
+        const chunk = line.slice(i, Math.min(j + 1, n));
+        out += `<span class="t-str">${escHtml(chunk)}</span>`;
+        i += chunk.length;
+      } else if (line[i] === '#' && /^[0-9a-fA-F]{3,8}\b/.test(line.slice(i + 1))) {
+        const m = line.slice(i).match(/^#[0-9a-fA-F]{3,8}/)[0];
+        out += `<span class="t-num">${m}</span>`;
+        i += m.length;
+      } else if (line[i] === '@') {
+        const m = line.slice(i).match(/^@[\w-]+/)[0];
+        out += `<span class="t-kw">${escHtml(m)}</span>`;
+        i += m.length;
+      } else if (/^[\w-]+(?=\s*:)/.test(line.slice(i))) {
+        const m = line.slice(i).match(/^[\w-]+/)[0];
+        out += `<span class="t-prop">${escHtml(m)}</span>`;
+        i += m.length;
+      } else if (/^[0-9]+(\.[0-9]+)?(px|em|rem|vh|vw|dvh|%|s|ms|deg|fr)?\b/.test(line.slice(i))) {
+        const m = line.slice(i).match(/^[0-9]+(\.[0-9]+)?(px|em|rem|vh|vw|dvh|%|s|ms|deg|fr)?/)[0];
+        out += `<span class="t-num">${m}</span>`;
+        i += m.length;
+      } else {
+        out += escHtml(line[i++]);
+      }
+    }
+    return out;
+  }
+
+  function highlightJson(line) {
+    return escHtml(line).replace(
+      /(&quot;(?:\\.|[^&]|&(?!quot;))*&quot;|"(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|\b(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\b/g,
+      (m, str, colon, kw, num) => {
+        if (str) return colon ? `<span class="t-prop">${str}</span>${colon}` : `<span class="t-str">${str}</span>`;
+        if (kw) return `<span class="t-kw">${kw}</span>`;
+        if (num) return `<span class="t-num">${num}</span>`;
+        return m;
+      }
+    );
+  }
+
+  function highlightYaml(line) {
+    const hashIdx = line.search(/(^|\s)#/);
+    let body = line, comment = '';
+    if (hashIdx !== -1) {
+      const cut = line[hashIdx] === '#' ? hashIdx : hashIdx + 1;
+      body = line.slice(0, cut);
+      comment = `<span class="t-com">${escHtml(line.slice(cut))}</span>`;
+    }
+    const styled = escHtml(body)
+      .replace(/^(\s*-?\s*)([\w.-]+)(:)/, '$1<span class="t-prop">$2</span><span class="t-op">$3</span>')
+      .replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, '<span class="t-str">$1</span>')
+      .replace(/\b(true|false|null|yes|no)\b/gi, '<span class="t-kw">$1</span>')
+      .replace(/\b(-?\d+(?:\.\d+)?)\b/g, '<span class="t-num">$1</span>');
+    return styled + comment;
+  }
+
+  function highlightWat(line, lang) {
+    const kwSet = new Set(lang.keywords);
+    const tySet = new Set(lang.types);
+    const comIdx = line.indexOf(';;');
+    const code = comIdx === -1 ? line : line.slice(0, comIdx);
+    const com = comIdx === -1 ? '' : `<span class="t-com">${escHtml(line.slice(comIdx))}</span>`;
+    let out = '', i = 0, n = code.length;
+    while (i < n) {
+      if (code[i] === '"') {
+        let j = i + 1;
+        while (j < n && code[j] !== '"') { if (code[j] === '\\') j++; j++; }
+        const s = code.slice(i, Math.min(j + 1, n));
+        out += `<span class="t-str">${escHtml(s)}</span>`;
+        i += s.length;
+      } else if (code[i] === '$') {
+        const m = code.slice(i).match(/^\$[\w.-]+/)[0];
+        out += `<span class="t-var">${escHtml(m)}</span>`;
+        i += m.length;
+      } else if (/[a-zA-Z_]/.test(code[i])) {
+        const m = code.slice(i).match(/^[a-zA-Z_][\w.]*/)[0];
+        if (kwSet.has(m)) out += `<span class="t-kw">${escHtml(m)}</span>`;
+        else if (tySet.has(m)) out += `<span class="t-type">${escHtml(m)}</span>`;
+        else out += escHtml(m);
+        i += m.length;
+      } else if (/[0-9]/.test(code[i]) || (code[i] === '-' && /[0-9]/.test(code[i + 1] || ''))) {
+        const m = code.slice(i).match(/^-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)/)[0];
+        out += `<span class="t-num">${m}</span>`;
+        i += m.length;
+      } else {
+        out += escHtml(code[i++]);
+      }
+    }
+    return out + com;
+  }
+
+  function highlightGenericCode(line, lang, st) {
+    const kwSet = new Set(lang.keywords || []);
+    const tySet = new Set(lang.types || []);
+    const isSql = lang.mode === 'sql';
+    const isHash = lang.mode === 'hash' || lang.mode === 'powershell';
+    const isLua = lang.mode === 'lua';
+    const hasSlashCom = lang.mode === 'clike';
+
+    let out = '', i = 0, n = line.length;
+    while (i < n) {
+      if (st.inBlockComment) {
+        const end = line.indexOf('*/', i);
+        const chunk = end === -1 ? line.slice(i) : line.slice(i, end + 2);
+        out += `<span class="t-com">${escHtml(chunk)}</span>`;
+        i += chunk.length;
+        if (end !== -1) st.inBlockComment = false;
+        continue;
+      }
+      if (hasSlashCom && line.startsWith('/*', i)) {
+        st.inBlockComment = true;
+        continue;
+      }
+      if ((hasSlashCom && line.startsWith('//', i)) ||
+          (isHash && line[i] === '#') ||
+          ((isSql || isLua) && line.startsWith('--', i))) {
+        out += `<span class="t-com">${escHtml(line.slice(i))}</span>`;
+        break;
+      }
+      if ((line[i] === '#' && hasSlashCom && i === line.search(/\S/)) ||
+          (line[i] === '@' && /[a-zA-Z_]/.test(line[i + 1] || ''))) {
+        const m = line.slice(i).match(/^[#@][\w.]+/)[0];
+        out += `<span class="t-macro">${escHtml(m)}</span>`;
+        i += m.length;
+        continue;
+      }
+      if (line[i] === '"' || line[i] === "'" || line[i] === '`') {
+        const q = line[i]; let j = i + 1;
+        while (j < n && line[j] !== q) { if (line[j] === '\\') j++; j++; }
+        const chunk = line.slice(i, Math.min(j + 1, n));
+        out += `<span class="t-str">${escHtml(chunk)}</span>`;
+        i += chunk.length;
+        continue;
+      }
+      if (line[i] === '$' && /[a-zA-Z_{]/.test(line[i + 1] || '')) {
+        const m = line.slice(i).match(/^\$[\w{}]+/)[0];
+        if (kwSet.has(m.toLowerCase())) out += `<span class="t-kw">${escHtml(m)}</span>`;
+        else out += `<span class="t-var">${escHtml(m)}</span>`;
+        i += m.length;
+        continue;
+      }
+      if (/[0-9]/.test(line[i]) && (i === 0 || !/[\w$]/.test(line[i - 1]))) {
+        const m = line.slice(i).match(/^(?:0x[0-9a-fA-F_]+|0b[01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?[fFdDuUlL]*)/)[0];
+        out += `<span class="t-num">${m}</span>`;
+        i += m.length;
+        continue;
+      }
+      if (/[a-zA-Z_]/.test(line[i])) {
+        const pattern = lang.mode === 'powershell' ? /^[a-zA-Z_][\w-]*/ : /^[a-zA-Z_]\w*/;
+        const m = line.slice(i).match(pattern)[0];
+        const lookup = isSql ? m.toUpperCase() : m;
+        const nextChar = line[i + m.length];
+        if (kwSet.has(lookup)) {
+          out += `<span class="t-kw">${escHtml(m)}</span>`;
+        } else if (tySet.has(lookup) || (/^[A-Z][a-zA-Z0-9_]+$/.test(m) && !isSql)) {
+          out += `<span class="t-type">${escHtml(m)}</span>`;
+        } else if (nextChar === '(') {
+          out += `<span class="t-fn">${escHtml(m)}</span>`;
+        } else {
+          out += escHtml(m);
+        }
+        i += m.length;
+        continue;
+      }
+      out += escHtml(line[i++]);
+    }
+    return out;
+  }
+
+  /* =========================================================================
+   * 3. スニペット＆補完
+   * ========================================================================= */
+  const SNIPPETS = {
+    javascript: [
+      { label: 'log', insert: 'console.log($1);', desc: 'コンソール出力' },
+      { label: 'fn', insert: 'function name(params) {\n  \n}', desc: '関数定義' },
+      { label: 'afn', insert: 'const name = (params) => {\n  \n};', desc: 'アロー関数' },
+      { label: 'fori', insert: 'for (let i = 0; i < arr.length; i++) {\n  \n}', desc: 'forループ' },
+      { label: 'tryc', insert: 'try {\n  \n} catch (err) {\n  console.error(err);\n}', desc: 'try / catch' }
+    ],
+    typescript: [
+      { label: 'iface', insert: 'interface Name {\n  id: string;\n}', desc: 'インターフェース' },
+      { label: 'fn', insert: 'function name(arg: string): void {\n  \n}', desc: '型付き関数' },
+      { label: 'log', insert: 'console.log($1);', desc: 'コンソール出力' }
+    ],
+    html: [
+      { label: 'html5', insert: '<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8">\n  <title>無題ドキュメント</title>\n</head>\n<body>\n  \n</body>\n</html>', desc: 'HTML5ひな形' },
+      { label: 'btn', insert: '<button type="button">ボタン</button>', desc: 'ボタン要素' }
+    ],
+    python: [
+      { label: 'def', insert: 'def func_name(arg):\n    return arg', desc: '関数定義' },
+      { label: 'main', insert: 'if __name__ == "__main__":\n    main()', desc: 'メインガード' },
+      { label: 'fori', insert: 'for item in items:\n    print(item)', desc: 'forループ' }
+    ],
+    gdscript: [
+      { label: 'ready', insert: 'func _ready() -> void:\n\tpass', desc: 'Godot _ready()' },
+      { label: 'proc', insert: 'func _physics_process(delta: float) -> void:\n\tpass', desc: 'Godot _physics_process()' }
+    ],
+    wat: [
+      { label: 'mod', insert: '(module\n  (func (export "add") (param i32 i32) (result i32)\n    local.get 0\n    local.get 1\n    i32.add)\n)', desc: 'WASMモジュール' }
+    ]
+  };
+
+  /* =========================================================================
+   * 4. 初期サンプルワークスペース（日本語対応）
+   * ========================================================================= */
+  function createStarterFiles() {
+    return {};
+  }
+
+  /* =========================================================================
+   * 5. 状態管理ストア（LRUキャッシュ・自動保存・しおり・ジャンプ履歴）
+   * ========================================================================= */
+  const MAX_LRU_BUFFERS = 40;
+  const LARGE_FILE_THRESHOLD_BYTES = 2 * 1024 * 1024;
+  const STORAGE_KEY_FILES = 'fluxcode_ja_workspace_v2';
+
+  const state = {
+    workspaceName: 'ワークスペース',
+    files: new Map(),
+    folders: new Set(),
+    expandedFolders: new Set(),
+    selectedTreePath: null,
+    panes: [
+      { tabs: [], activeTab: null, pinned: new Set() },
+      { tabs: [], activeTab: null, pinned: new Set() }
+    ],
+    activePane: 0,
+    splitMode: 'none',
+    closedTabs: [],
+    lruCache: new Map(),
+    bookmarks: new Map(),
+    jumpHistory: [],
+    jumpIndex: -1,
+    theme: 'dark',
+    fontSize: 13.5,
+    tabSize: 2,
+    useTabs: false,
+    wordWrap: false,
+    sidebarOpen: true,
+    sidebarTab: 'explorer',
+    runnerOpen: false,
+    zenMode: false,
+    searchFlags: { caseSensitive: false, wholeWord: false, regex: false },
+    activeWorker: null,
+    activeRunTimer: null,
+    blobUrls: [],
+    findMatches: [],
+    findIndex: -1
+  };
+
+  function touchLRU(path) {
+    let entry = state.lruCache.get(path);
+    if (!entry) {
+      entry = { undo: [], redo: [], scrollTop: 0, scrollLeft: 0, selStart: 0, selEnd: 0, folded: new Set() };
+    } else {
+      state.lruCache.delete(path);
+    }
+    state.lruCache.set(path, entry);
+    if (state.lruCache.size > MAX_LRU_BUFFERS) {
+      const oldestKey = state.lruCache.keys().next().value;
+      const openPaths = new Set([...state.panes[0].tabs, ...state.panes[1].tabs]);
+      if (!openPaths.has(oldestKey)) state.lruCache.delete(oldestKey);
+    }
+    return entry;
+  }
+
+  function isDirty(path) {
+    const f = state.files.get(path);
+    if (!f || f.binary) return false;
+    return f.content !== f.savedContent;
+  }
+
+  function getFileLang(path) {
+    const f = state.files.get(path);
+    if (!f) return 'plaintext';
+    if (f.langOverride) return f.langOverride;
+    if (f.binary && path.toLowerCase().endsWith('.wasm')) return 'wasm';
+    return detectLanguage(path, f.binary ? '' : f.content);
+  }
+
+  function isLargeFile(path) {
+    const f = state.files.get(path);
+    if (!f || f.binary) return false;
+    return f.content.length > LARGE_FILE_THRESHOLD_BYTES;
+  }
+
+  let autoSaveTimer = null;
+  function scheduleAutoSave() {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      try {
+        const snapshot = {};
+        let total = 0;
+        for (const [k, f] of state.files.entries()) {
+          if (!f.binary && total + f.content.length < 3_000_000) {
+            snapshot[k] = f.content;
+            total += f.content.length;
+          }
+        }
+        localStorage.setItem(STORAGE_KEY_FILES, JSON.stringify(snapshot));
+      } catch (_) {}
+    }, 600);
+  }
+
+  function applyFontSize(size) {
+    state.fontSize = Math.max(10, Math.min(24, size));
+    const lineH = Math.round(state.fontSize * 1.56);
+    document.documentElement.style.setProperty('--editor-font-size', state.fontSize + 'px');
+    document.documentElement.style.setProperty('--editor-line-h', lineH + 'px');
+    try { localStorage.setItem('fluxcode_font_size', String(state.fontSize)); } catch (_) {}
+    updateActiveLineBar(0);
+    if (state.splitMode !== 'none') updateActiveLineBar(1);
+  }
+
+  function initWorkspace(forceReset = false) {
+    state.files.clear();
+    const starter = createStarterFiles();
+    for (const [path, content] of Object.entries(starter)) {
+      const binary = content instanceof Uint8Array;
+      state.files.set(path, { content, binary, savedContent: content, langOverride: null });
+    }
+    if (!forceReset) {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_FILES);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          for (const [k, v] of Object.entries(parsed)) {
+            if (typeof v === 'string') {
+              state.files.set(k, { content: v, binary: false, savedContent: v, langOverride: null });
+            }
+          }
+        }
+        const savedTheme = localStorage.getItem('fluxcode_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          state.theme = savedTheme;
+          document.documentElement.setAttribute('data-theme', state.theme);
+        }
+        const savedFont = parseFloat(localStorage.getItem('fluxcode_font_size'));
+        if (!isNaN(savedFont)) applyFontSize(savedFont);
+      } catch (_) {}
+    } else {
+      try { localStorage.removeItem(STORAGE_KEY_FILES); } catch (_) {}
+    }
+  }
+
+  /* =========================================================================
+   * 6. 仮想化ファイルツリー
+   * ========================================================================= */
+  const ROW_H = 28;
+  let flatTreeRows = [];
+
+  function buildFlatTree() {
+    const folderChildren = new Map();
+    const ensureDir = (dir) => {
+      if (!folderChildren.has(dir)) folderChildren.set(dir, { dirs: new Set(), files: [] });
+      return folderChildren.get(dir);
+    };
+    ensureDir('');
+
+    for (const folder of state.folders) {
+      const parts = folder.split('/').filter(Boolean);
+      let acc = '';
+      for (const part of parts) {
+        const parent = acc;
+        acc = acc ? `${acc}/${part}` : part;
+        ensureDir(parent).dirs.add(acc);
+        ensureDir(acc);
+      }
+    }
+
+    for (const path of state.files.keys()) {
+      const parts = path.split('/').filter(Boolean);
+      let acc = '';
+      for (let i = 0; i < parts.length - 1; i++) {
+        const parent = acc;
+        acc = acc ? `${acc}/${parts[i]}` : parts[i];
+        ensureDir(parent).dirs.add(acc);
+        ensureDir(acc);
+      }
+      ensureDir(acc).files.push(path);
+    }
+
+    const rows = [];
+    function walk(dir, depth) {
+      const node = folderChildren.get(dir);
+      if (!node) return;
+      const sortedDirs = [...node.dirs].sort((a, b) => a.localeCompare(b));
+      for (const d of sortedDirs) {
+        const name = d.split('/').pop();
+        const isOpen = state.expandedFolders.has(d);
+        rows.push({ type: 'dir', path: d, name, depth, open: isOpen });
+        if (isOpen) walk(d, depth + 1);
+      }
+      const sortedFiles = [...node.files].sort((a, b) => a.localeCompare(b));
+      for (const f of sortedFiles) {
+        const name = f.split('/').pop();
+        rows.push({ type: 'file', path: f, name, depth });
+      }
+    }
+    walk('', 0);
+    flatTreeRows = rows;
+    renderVirtualTree();
+  }
+
+  function renderVirtualTree() {
+    const vp = document.getElementById('tree-viewport');
+    const spacer = document.getElementById('tree-spacer');
+    const container = document.getElementById('tree-rows');
+    spacer.style.height = (flatTreeRows.length * ROW_H) + 'px';
+
+    const scrollTop = vp.scrollTop;
+    const viewH = vp.clientHeight || 500;
+    const startIdx = Math.max(0, Math.floor(scrollTop / ROW_H) - 4);
+    const endIdx = Math.min(flatTreeRows.length, Math.ceil((scrollTop + viewH) / ROW_H) + 4);
+
+    container.style.transform = `translateY(${startIdx * ROW_H}px)`;
+    let html = '';
+    for (let i = startIdx; i < endIdx; i++) {
+      const row = flatTreeRows[i];
+      const padLeft = 8 + row.depth * 14;
+      const sel = row.path === state.selectedTreePath ? ' selected' : '';
+      if (row.type === 'dir') {
+        const ignored = IGNORED_DIRS.has(row.name) ? ' style="opacity:0.55"' : '';
+        html += `<div class="tree-row${sel}" data-path="${escHtml(row.path)}" data-type="dir" style="padding-left:${padLeft}px">
+          <span class="tree-chevron${row.open ? ' open' : ''}">▸</span>
+          <svg class="ico" style="width:14px;height:14px;color:var(--accent)" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span class="tree-name"${ignored}>${escHtml(row.name)}</span>
+          <span class="tree-row-actions">
+            <button class="icon-btn tree-act" data-act="newfile" data-path="${escHtml(row.path)}" title="ここに新規ファイル">+</button>
+            <button class="icon-btn tree-act" data-act="delete" data-path="${escHtml(row.path)}" title="削除">×</button>
+          </span>
+        </div>`;
+      } else {
+        const lang = LANG_BY_ID[getFileLang(row.path)] || LANG_BY_ID.plaintext;
+        const dirty = isDirty(row.path) ? '<span class="tree-dot" title="未保存の変更あり"></span>' : '';
+        html += `<div class="tree-row${sel}" data-path="${escHtml(row.path)}" data-type="file" style="padding-left:${padLeft + 14}px">
+          <span class="file-badge" style="color:${lang.color}">${escHtml(lang.badge)}</span>
+          <span class="tree-name">${escHtml(row.name)}</span>
+          ${dirty}
+          <span class="tree-row-actions">
+            <button class="icon-btn tree-act" data-act="rename" data-path="${escHtml(row.path)}" title="名前を変更">✎</button>
+            <button class="icon-btn tree-act" data-act="delete" data-path="${escHtml(row.path)}" title="削除">×</button>
+          </span>
+        </div>`;
+      }
+    }
+    if (flatTreeRows.length === 0) {
+      spacer.style.height = 'auto';
+      container.style.transform = 'none';
+      container.innerHTML = `<div class="tree-empty">
+        <div>ファイルはまだありません</div>
+        <button class="btn btn-primary" id="tree-empty-new" style="width:100%;">＋ 新規ファイル</button>
+        <button class="btn btn-secondary" id="tree-empty-open" style="width:100%;">ファイルを開く</button>
+      </div>`;
+      const bn = document.getElementById('tree-empty-new');
+      const bo = document.getElementById('tree-empty-open');
+      if (bn) bn.addEventListener('click', () => promptCreateFile(''));
+      if (bo) bo.addEventListener('click', openLocalFilesOrFolder);
+      return;
+    }
+    container.innerHTML = html;
+  }
+
+  /* =========================================================================
+   * 7. エディタペイン描画（ハイライト・行番号・折りたたみ・しおり・括弧一致）
+   * ========================================================================= */
+  const paneDom = [null, null];
+
+  function openFile(path, paneIdx = state.activePane, line = null, col = null, recordJump = true) {
+    if (!state.files.has(path)) return;
+    const pane = state.panes[paneIdx];
+    if (recordJump && pane.activeTab && pane.activeTab !== path) {
+      pushJumpHistory(pane.activeTab, getActiveLineCol(paneIdx));
+    }
+    if (!pane.tabs.includes(path)) pane.tabs.push(path);
+    pane.activeTab = path;
+    state.activePane = paneIdx;
+    state.selectedTreePath = path;
+    touchLRU(path);
+
+    renderTabs(0);
+    if (state.splitMode !== 'none') renderTabs(1);
+    renderPaneEditor(paneIdx);
+    renderVirtualTree();
+    updateStatusBar();
+
+    if (line !== null) setTimeout(() => jumpToLine(paneIdx, line, col || 1), 10);
+    if (window.innerWidth <= 900 && state.sidebarOpen) toggleSidebar(false);
+    if (document.getElementById('find-bar').classList.contains('open')) runInFileFind();
+  }
+
+  function closeTab(paneIdx, path) {
+    const pane = state.panes[paneIdx];
+    if (pane.pinned.has(path)) {
+      showToast('ピン留めされたタブです。解除してから閉じてください。');
+      return;
+    }
+    const idx = pane.tabs.indexOf(path);
+    if (idx === -1) return;
+    pane.tabs.splice(idx, 1);
+    state.closedTabs.push({ path, paneIdx });
+    if (state.closedTabs.length > 30) state.closedTabs.shift();
+    if (pane.activeTab === path) {
+      pane.activeTab = pane.tabs[Math.min(idx, pane.tabs.length - 1)] || null;
+    }
+    renderTabs(paneIdx);
+    renderPaneEditor(paneIdx);
+    updateStatusBar();
+  }
+
+  function reopenClosedTab() {
+    while (state.closedTabs.length > 0) {
+      const last = state.closedTabs.pop();
+      if (state.files.has(last.path)) {
+        openFile(last.path, state.splitMode === 'none' ? 0 : last.paneIdx);
+        return;
+      }
+    }
+    showToast('閉じられたタブはありません。');
+  }
+
+  function togglePinTab(paneIdx, path) {
+    const pane = state.panes[paneIdx];
+    if (pane.pinned.has(path)) {
+      pane.pinned.delete(path);
+    } else {
+      pane.pinned.add(path);
+      pane.tabs = pane.tabs.filter(t => t !== path);
+      const insertAt = pane.tabs.filter(t => pane.pinned.has(t)).length;
+      pane.tabs.splice(insertAt, 0, path);
+    }
+    renderTabs(paneIdx);
+  }
+
+  let dragTabInfo = null;
+
+  function renderTabs(paneIdx) {
+    const pane = state.panes[paneIdx];
+    const strip = document.getElementById(`tabs-${paneIdx}`);
+    document.getElementById(`pane-${paneIdx}`).classList.toggle('focused', state.activePane === paneIdx);
+
+    strip.innerHTML = pane.tabs.map(path => {
+      const name = path.split('/').pop();
+      const active = pane.activeTab === path ? ' active' : '';
+      const pinned = pane.pinned.has(path) ? ' pinned' : '';
+      const dirty = isDirty(path) ? '<span class="tab-dirty" title="未保存"></span>' : '';
+      const lang = LANG_BY_ID[getFileLang(path)] || LANG_BY_ID.plaintext;
+      return `<div class="tab-item${active}${pinned}" draggable="true" data-pane="${paneIdx}" data-path="${escHtml(path)}" title="${escHtml(path)}">
+        <span class="file-badge" style="color:${lang.color};width:auto">${escHtml(lang.badge)}</span>
+        <span class="tab-name">${escHtml(name)}</span>
+        ${dirty}
+        <button class="tab-pin-btn" data-pin="${escHtml(path)}" title="${pinned ? 'ピン留め解除' : 'タブをピン留め'}">${pinned ? '★' : '☆'}</button>
+        ${pinned ? '' : `<button class="tab-close-btn" data-close="${escHtml(path)}" title="タブを閉じる">×</button>`}
+      </div>`;
+    }).join('');
+  }
+
+  function renderPaneEditor(paneIdx) {
+    const pane = state.panes[paneIdx];
+    const body = document.getElementById(`body-${paneIdx}`);
+    const banner = document.getElementById(`banner-${paneIdx}`);
+    const path = pane.activeTab;
+
+    if (!path || !state.files.has(path)) {
+      banner.style.display = 'none';
+      paneDom[paneIdx] = null;
+      body.innerHTML = `<div class="editor-empty">
+        <div style="font-size:18px;font-weight:700;color:var(--fg-0);">FluxCode コードエディタ</div>
+        <div style="max-width:360px;line-height:1.6;">24言語対応・オフライン動作・iPad対応。<br>新しいファイルを作成するか、端末からファイルを開いて始めましょう。</div>
+        <div class="empty-actions">
+          <button class="empty-cta primary" data-empty-act="new">＋ 新規ファイル</button>
+          <button class="empty-cta" data-empty-act="open">ファイル／フォルダを開く</button>
+          <button class="empty-cta" data-empty-act="html">HTMLファイルを作成</button>
+          <button class="empty-cta" data-empty-act="js">JSファイルを作成</button>
+          <button class="empty-cta" data-empty-act="py">Pythonファイルを作成</button>
+        </div>
+      </div>`;
+      body.querySelectorAll('[data-empty-act]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.emptyAct;
+          if (act === 'new') promptCreateFile('');
+          else if (act === 'open') openLocalFilesOrFolder();
+          else if (act === 'html') createQuickBlankFile('index.html', '<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>無題</title>\n</head>\n<body>\n  \n</body>\n</html>\n');
+          else if (act === 'js') createQuickBlankFile('main.js', '// JavaScript\nconsole.log("Hello!");\n');
+          else if (act === 'py') createQuickBlankFile('main.py', '# Python\nprint("Hello!")\n');
+        });
+      });
+      return;
+    }
+
+    const file = state.files.get(path);
+    if (file.binary) {
+      banner.style.display = 'none';
+      paneDom[paneIdx] = null;
+      body.innerHTML = renderWasmViewer(path, file.content);
+      return;
+    }
+
+    const large = isLargeFile(path);
+    if (large) {
+      const mb = (file.content.length / (1024 * 1024)).toFixed(2);
+      banner.style.display = 'flex';
+      banner.innerHTML = `<span>大容量ファイル保護モード（${mb} MB &gt; 2 MB）：軽快な編集のためハイライトと折りたたみを自動オフにしています。</span>`;
+    } else {
+      banner.style.display = 'none';
+    }
+
+    const lru = touchLRU(path);
+    body.innerHTML = `
+      <div class="editor-gutter" id="gutter-${paneIdx}"></div>
+      <div class="editor-scroll-wrap${state.wordWrap ? ' word-wrap' : ''}" id="wrap-${paneIdx}">
+        <div class="active-line-bar" id="actline-${paneIdx}"></div>
+        <pre class="editor-pre" id="pre-${paneIdx}" aria-hidden="true"></pre>
+        <textarea class="editor-textarea${large ? ' plain-mode' : ''}" id="ta-${paneIdx}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+      </div>`;
+
+    const gutter = document.getElementById(`gutter-${paneIdx}`);
+    const pre = document.getElementById(`pre-${paneIdx}`);
+    const ta = document.getElementById(`ta-${paneIdx}`);
+    const actLine = document.getElementById(`actline-${paneIdx}`);
+    ta.style.tabSize = String(state.tabSize);
+    pre.style.tabSize = String(state.tabSize);
+    ta.value = file.content;
+
+    paneDom[paneIdx] = { path, gutter, pre, ta, actLine, large };
+
+    ta.selectionStart = Math.min(lru.selStart, file.content.length);
+    ta.selectionEnd = Math.min(lru.selEnd, file.content.length);
+    ta.scrollTop = lru.scrollTop;
+    ta.scrollLeft = lru.scrollLeft;
+
+    updateEditorVisuals(paneIdx);
+
+    ta.addEventListener('focus', () => {
+      if (state.activePane !== paneIdx) {
+        state.activePane = paneIdx;
+        renderTabs(0);
+        if (state.splitMode !== 'none') renderTabs(1);
+        updateStatusBar();
+      }
+    });
+
+    ta.addEventListener('scroll', () => {
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
+      gutter.scrollTop = ta.scrollTop;
+      const cache = touchLRU(path);
+      cache.scrollTop = ta.scrollTop;
+      cache.scrollLeft = ta.scrollLeft;
+      updateActiveLineBar(paneIdx);
+    });
+
+    ta.addEventListener('input', () => {
+      const f = state.files.get(path);
+      if (!f) return;
+      const cache = touchLRU(path);
+      cache.undo.push({ text: f.content, sel: ta.selectionStart });
+      if (cache.undo.length > 150) cache.undo.shift();
+      cache.redo = [];
+      f.content = ta.value;
+      cache.selStart = ta.selectionStart;
+      cache.selEnd = ta.selectionEnd;
+      renderTabs(paneIdx);
+      renderVirtualTree();
+      updateEditorVisuals(paneIdx);
+      updateStatusBar();
+      scheduleAutoSave();
+    });
+
+    ta.addEventListener('keyup', (e) => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown'].includes(e.key)) {
+        syncCursorState(paneIdx);
+      }
+    });
+
+    ta.addEventListener('click', () => {
+      hideAutocomplete();
+      syncCursorState(paneIdx);
+    });
+
+    ta.addEventListener('keydown', (e) => handleEditorKeydown(e, paneIdx));
+
+    gutter.addEventListener('click', (e) => {
+      const foldBtn = e.target.closest('.gutter-fold');
+      const lineEl = e.target.closest('.gutter-line');
+      if (!lineEl) return;
+      const ln = parseInt(lineEl.dataset.line, 10);
+      if (foldBtn && foldBtn.dataset.foldable === '1') {
+        toggleFold(path, ln);
+        updateEditorVisuals(paneIdx);
+      } else {
+        toggleBookmark(path, ln);
+        updateEditorVisuals(paneIdx);
+        updateStatusBar();
+      }
+    });
+  }
+
+  function syncCursorState(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const cache = touchLRU(dom.path);
+    cache.selStart = dom.ta.selectionStart;
+    cache.selEnd = dom.ta.selectionEnd;
+    updateActiveLineBar(paneIdx);
+    if (!dom.large) updateHighlightOnly(paneIdx);
+    updateStatusBar();
+  }
+
+  function getActiveLineCol(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return { line: 1, col: 1, selLen: 0 };
+    const pos = dom.ta.selectionStart;
+    const before = dom.ta.value.slice(0, pos);
+    const lines = before.split('\n');
+    return {
+      line: lines.length,
+      col: lines[lines.length - 1].length + 1,
+      selLen: Math.abs(dom.ta.selectionEnd - dom.ta.selectionStart)
+    };
+  }
+
+  function getLineHeightPx() {
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--editor-line-h')) || 21;
+  }
+
+  function updateActiveLineBar(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const { line } = getActiveLineCol(paneIdx);
+    const lh = getLineHeightPx();
+    dom.actLine.style.top = (10 + (line - 1) * lh - dom.ta.scrollTop) + 'px';
+  }
+
+  function findMatchingBracket(text, pos) {
+    const pairs = { '(': ')', '[': ']', '{': '}', ')': '(', ']': '[', '}': '{' };
+    const opens = new Set(['(', '[', '{']);
+    let idx = pos;
+    if (!pairs[text[idx]] && pos > 0 && pairs[text[pos - 1]]) idx = pos - 1;
+    const ch = text[idx];
+    if (!pairs[ch]) return null;
+    const target = pairs[ch];
+    const dir = opens.has(ch) ? 1 : -1;
+    let depth = 0;
+    for (let i = idx; i >= 0 && i < text.length; i += dir) {
+      if (text[i] === ch) depth++;
+      else if (text[i] === target) {
+        depth--;
+        if (depth === 0) return [idx, i];
+      }
+    }
+    return null;
+  }
+
+  function updateEditorVisuals(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    updateHighlightOnly(paneIdx);
+    updateGutter(paneIdx);
+    updateActiveLineBar(paneIdx);
+  }
+
+  function updateHighlightOnly(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom || dom.large) return;
+    const text = dom.ta.value;
+    const langId = getFileLang(dom.path);
+    const lines = text.split('\n');
+    const hlState = { inBlockComment: false };
+    const match = findMatchingBracket(text, dom.ta.selectionStart);
+    const lru = touchLRU(dom.path);
+
+    let charOffset = 0;
+    const rendered = new Array(lines.length);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let html = highlightLine(line, langId, hlState);
+      if (match) {
+        const lineEnd = charOffset + line.length;
+        if ((match[0] >= charOffset && match[0] < lineEnd) || (match[1] >= charOffset && match[1] < lineEnd)) {
+          html = `<span style="background:rgba(88,166,255,0.08)">${html}</span>`;
+        }
+      }
+      if (lru.folded.has(i + 1)) {
+        html += `<span class="t-fold-pill">... 折りたたみ中</span>`;
+      }
+      rendered[i] = html;
+      charOffset += line.length + 1;
+    }
+    dom.pre.innerHTML = rendered.join('\n') + '\n';
+    dom.pre.scrollTop = dom.ta.scrollTop;
+    dom.pre.scrollLeft = dom.ta.scrollLeft;
+  }
+
+  function updateGutter(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const lines = dom.ta.value.split('\n');
+    const { line: curLine } = getActiveLineCol(paneIdx);
+    const bms = state.bookmarks.get(dom.path) || new Set();
+    const lru = touchLRU(dom.path);
+    let html = '';
+    for (let i = 0; i < lines.length; i++) {
+      const ln = i + 1;
+      const isAct = ln === curLine ? ' active-ln' : '';
+      const isBm = bms.has(ln) ? ' bookmarked' : '';
+      const foldable = !dom.large && /[\{\(\[]\s*$|:\s*$/.test(lines[i]);
+      const foldMark = foldable ? (lru.folded.has(ln) ? '▸' : '▾') : '';
+      html += `<div class="gutter-line${isAct}${isBm}" data-line="${ln}" title="クリックでブックマーク">
+        <span class="gutter-bm"></span>
+        <span>${ln}</span>
+        <span class="gutter-fold" data-foldable="${foldable ? '1' : '0'}" title="折りたたみ">${foldMark}</span>
+      </div>`;
+    }
+    dom.gutter.innerHTML = html;
+    dom.gutter.scrollTop = dom.ta.scrollTop;
+  }
+
+  function toggleFold(path, lineNum) {
+    const lru = touchLRU(path);
+    if (lru.folded.has(lineNum)) lru.folded.delete(lineNum);
+    else lru.folded.add(lineNum);
+  }
+
+  function toggleBookmark(path, lineNum) {
+    if (!state.bookmarks.has(path)) state.bookmarks.set(path, new Set());
+    const set = state.bookmarks.get(path);
+    if (set.has(lineNum)) set.delete(lineNum);
+    else set.add(lineNum);
+  }
+
+  function jumpToNextBookmark() {
+    const path = state.panes[state.activePane].activeTab;
+    if (!path) return;
+    const set = state.bookmarks.get(path);
+    if (!set || set.size === 0) {
+      showToast('このファイルにブックマークはありません（行番号クリックで追加できます）');
+      return;
+    }
+    const sorted = [...set].sort((a, b) => a - b);
+    const { line } = getActiveLineCol(state.activePane);
+    const next = sorted.find(l => l > line) || sorted[0];
+    jumpToLine(state.activePane, next, 1);
+  }
+
+  function jumpToLine(paneIdx, lineNum, col = 1) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const lines = dom.ta.value.split('\n');
+    const targetLn = Math.max(1, Math.min(lineNum, lines.length));
+    let offset = 0;
+    for (let i = 0; i < targetLn - 1; i++) offset += lines[i].length + 1;
+    offset += Math.min(Math.max(0, col - 1), lines[targetLn - 1].length);
+    dom.ta.focus();
+    dom.ta.selectionStart = offset;
+    dom.ta.selectionEnd = offset;
+    dom.ta.scrollTop = Math.max(0, (targetLn - 6) * getLineHeightPx());
+    syncCursorState(paneIdx);
+  }
+
+  function pushJumpHistory(path, pos) {
+    state.jumpHistory = state.jumpHistory.slice(0, state.jumpIndex + 1);
+    state.jumpHistory.push({ path, line: pos.line, col: pos.col });
+    if (state.jumpHistory.length > 50) state.jumpHistory.shift();
+    state.jumpIndex = state.jumpHistory.length - 1;
+  }
+
+  function navigateJump(delta) {
+    const nextIdx = state.jumpIndex + delta;
+    if (nextIdx < 0 || nextIdx >= state.jumpHistory.length) return;
+    state.jumpIndex = nextIdx;
+    const item = state.jumpHistory[nextIdx];
+    if (state.files.has(item.path)) openFile(item.path, state.activePane, item.line, item.col, false);
+  }
+
+  /* =========================================================================
+   * 8. WASM バイナリインスペクタ（日本語）
+   * ========================================================================= */
+  function parseWasmInfo(bytes) {
+    const validMagic = bytes.length >= 8 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d;
+    const version = validMagic ? (bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24)) : 0;
+    const sectionNames = ['カスタム','型 (Type)','インポート','関数','テーブル','メモリ','グローバル','エクスポート','開始','要素','コード','データ'];
+    const sections = [];
+    if (validMagic) {
+      let i = 8;
+      while (i < bytes.length) {
+        const id = bytes[i++];
+        let size = 0, shift = 0;
+        while (i < bytes.length) {
+          const b = bytes[i++];
+          size |= (b & 0x7f) << shift;
+          if (!(b & 0x80)) break;
+          shift += 7;
+        }
+        sections.push({ id, name: sectionNames[id] || `セクション #${id}`, size });
+        i += size;
+      }
+    }
+    return { validMagic, version, sections };
+  }
+
+  function renderWasmViewer(path, bytes) {
+    const info = parseWasmInfo(bytes);
+    let hexLines = '';
+    const maxBytes = Math.min(bytes.length, 2048);
+    for (let off = 0; off < maxBytes; off += 16) {
+      const addr = off.toString(16).padStart(8, '0');
+      let hex = '', ascii = '';
+      for (let j = 0; j < 16; j++) {
+        if (off + j < maxBytes) {
+          const b = bytes[off + j];
+          hex += b.toString(16).padStart(2, '0') + ' ';
+          ascii += (b >= 32 && b <= 126) ? escHtml(String.fromCharCode(b)) : '.';
+        } else {
+          hex += '   ';
+        }
+      }
+      hexLines += `<span class="hex-addr">${addr}</span>  ${hex} <span class="hex-ascii">|${ascii}|</span>\n`;
+    }
+    const secHtml = info.sections.map(s => `<span class="kbd" style="margin:2px;">${s.name} (${s.size}B)</span>`).join(' ');
+    return `<div class="wasm-viewer">
+      <div class="wasm-card">
+        <h3>WebAssembly バイナリ解析 — ${escHtml(path)}</h3>
+        <div class="wasm-grid">
+          <div class="wasm-stat"><div class="wasm-stat-label">マジックヘッダ</div><div class="wasm-stat-val">${info.validMagic ? '\\0asm (正常)' : '不正'}</div></div>
+          <div class="wasm-stat"><div class="wasm-stat-label">バージョン</div><div class="wasm-stat-val">${info.version}</div></div>
+          <div class="wasm-stat"><div class="wasm-stat-label">サイズ</div><div class="wasm-stat-val">${bytes.byteLength} バイト</div></div>
+          <div class="wasm-stat"><div class="wasm-stat-label">セクション数</div><div class="wasm-stat-val">${info.sections.length}</div></div>
+        </div>
+        <div style="margin-top:12px;">${secHtml || '<span style="color:var(--fg-3)">セクションなし</span>'}</div>
+      </div>
+      <div class="wasm-card">
+        <h3>16進ダンプ（読み取り専用）</h3>
+        <div class="hex-dump">${hexLines}</div>
+      </div>
+    </div>`;
+  }
+
+  /* =========================================================================
+   * 9. 編集機能（Undo/Redo・整形・ファイル内検索・コメント・マルチ置換）
+   * ========================================================================= */
+  function performUndo(paneIdx = state.activePane) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const cache = touchLRU(dom.path);
+    if (cache.undo.length === 0) { showToast('これ以上元に戻せません'); return; }
+    const prev = cache.undo.pop();
+    cache.redo.push({ text: dom.ta.value, sel: dom.ta.selectionStart });
+    dom.ta.value = prev.text;
+    const f = state.files.get(dom.path);
+    if (f) f.content = prev.text;
+    dom.ta.selectionStart = dom.ta.selectionEnd = prev.sel;
+    renderTabs(paneIdx);
+    renderVirtualTree();
+    updateEditorVisuals(paneIdx);
+    updateStatusBar();
+    scheduleAutoSave();
+  }
+
+  function performRedo(paneIdx = state.activePane) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const cache = touchLRU(dom.path);
+    if (cache.redo.length === 0) { showToast('やり直す操作がありません'); return; }
+    const next = cache.redo.pop();
+    cache.undo.push({ text: dom.ta.value, sel: dom.ta.selectionStart });
+    dom.ta.value = next.text;
+    const f = state.files.get(dom.path);
+    if (f) f.content = next.text;
+    dom.ta.selectionStart = dom.ta.selectionEnd = next.sel;
+    renderTabs(paneIdx);
+    renderVirtualTree();
+    updateEditorVisuals(paneIdx);
+    updateStatusBar();
+    scheduleAutoSave();
+  }
+
+  function formatActiveFile(paneIdx = state.activePane) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const lang = getFileLang(dom.path);
+    const raw = dom.ta.value;
+    const indentUnit = state.useTabs ? '\t' : ' '.repeat(state.tabSize);
+    let formatted = raw;
+
+    try {
+      if (lang === 'json') {
+        formatted = JSON.stringify(JSON.parse(raw), null, state.useTabs ? '\t' : state.tabSize) + '\n';
+      } else if (['javascript','typescript','css','java','csharp','cpp','c','go','rust','kotlin','swift','php'].includes(lang)) {
+        let level = 0;
+        formatted = raw.split('\n').map(line => {
+          const t = line.trim();
+          if (!t) return '';
+          if (/^[\}\]\)]/.test(t)) level = Math.max(0, level - 1);
+          const out = indentUnit.repeat(level) + t;
+          const opens = (t.match(/[\{\[]/g) || []).length;
+          const closes = (t.match(/[\}\]]/g) || []).length;
+          level = Math.max(0, level + opens - closes);
+          return out;
+        }).join('\n');
+      } else if (lang === 'html' || lang === 'xml') {
+        let level = 0;
+        const voidTags = /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|!doctype)/i;
+        formatted = raw.split('\n').map(line => {
+          const t = line.trim();
+          if (!t) return '';
+          if (/^<\//.test(t)) level = Math.max(0, level - 1);
+          const out = indentUnit.repeat(level) + t;
+          if (/^<[^/!?][^>]*[^/]>$/.test(t) && !voidTags.test(t) && !t.includes('</')) level++;
+          return out;
+        }).join('\n');
+      } else {
+        formatted = raw.split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n');
+      }
+      if (formatted !== raw) {
+        replaceTextRange(paneIdx, 0, raw.length, formatted);
+        showToast('コードを整形しました');
+      } else {
+        showToast('すでに整っています');
+      }
+    } catch (err) {
+      showToast('整形エラー: 構文を確認してください');
+    }
+  }
+
+  /* ファイル内検索・置換バー */
+  function openFindBar(open = true) {
+    const bar = document.getElementById('find-bar');
+    bar.classList.toggle('open', open);
+    if (open) {
+      const inp = document.getElementById('find-input');
+      const dom = paneDom[state.activePane];
+      if (dom && dom.ta.selectionStart !== dom.ta.selectionEnd) {
+        const sel = dom.ta.value.slice(dom.ta.selectionStart, dom.ta.selectionEnd);
+        if (!sel.includes('\n')) inp.value = sel;
+      }
+      inp.focus();
+      inp.select();
+      runInFileFind();
+    }
+  }
+
+  function runInFileFind() {
+    const q = document.getElementById('find-input').value;
+    const countEl = document.getElementById('find-count');
+    const dom = paneDom[state.activePane];
+    state.findMatches = [];
+    state.findIndex = -1;
+    if (!q || !dom) {
+      countEl.textContent = '0/0';
+      return;
+    }
+    const text = dom.ta.value.toLowerCase();
+    const needle = q.toLowerCase();
+    let idx = 0;
+    while ((idx = text.indexOf(needle, idx)) !== -1) {
+      state.findMatches.push({ start: idx, end: idx + q.length });
+      idx += Math.max(1, q.length);
+    }
+    if (state.findMatches.length > 0) {
+      state.findIndex = 0;
+      selectFindMatch();
+    } else {
+      countEl.textContent = '0/0';
+    }
+  }
+
+  function selectFindMatch(step = 0) {
+    const dom = paneDom[state.activePane];
+    if (!dom || state.findMatches.length === 0) return;
+    state.findIndex = (state.findIndex + step + state.findMatches.length) % state.findMatches.length;
+    const m = state.findMatches[state.findIndex];
+    document.getElementById('find-count').textContent = `${state.findIndex + 1}/${state.findMatches.length}`;
+    dom.ta.focus();
+    dom.ta.selectionStart = m.start;
+    dom.ta.selectionEnd = m.end;
+    const lineNum = dom.ta.value.slice(0, m.start).split('\n').length;
+    dom.ta.scrollTop = Math.max(0, (lineNum - 5) * getLineHeightPx());
+    syncCursorState(state.activePane);
+  }
+
+  function replaceInFile(all = false) {
+    const dom = paneDom[state.activePane];
+    const q = document.getElementById('find-input').value;
+    const rep = document.getElementById('find-replace-input').value;
+    if (!dom || !q) return;
+    if (all) {
+      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      const count = (dom.ta.value.match(re) || []).length;
+      if (count === 0) return;
+      replaceTextRange(state.activePane, 0, dom.ta.value.length, dom.ta.value.replace(re, rep));
+      runInFileFind();
+      showToast(`${count}件を置換しました`);
+    } else if (state.findMatches[state.findIndex]) {
+      const m = state.findMatches[state.findIndex];
+      replaceTextRange(state.activePane, m.start, m.end, rep);
+      runInFileFind();
+    }
+  }
+
+  function handleEditorKeydown(e, paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const ta = dom.ta;
+    const mod = e.ctrlKey || e.metaKey;
+
+    const acBox = document.getElementById('autocomplete-box');
+    if (acBox.style.display === 'block') {
+      if (e.key === 'Escape') { e.preventDefault(); hideAutocomplete(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveAutocompleteSelection(e.key === 'ArrowDown' ? 1 : -1);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        applySelectedAutocomplete(paneIdx);
+        return;
+      }
+    }
+
+    if (mod && e.code === 'Space') { e.preventDefault(); showAutocomplete(paneIdx); return; }
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); performUndo(paneIdx); return; }
+    if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
+      if (e.key.toLowerCase() === 'y') { e.preventDefault(); performRedo(paneIdx); return; }
+    }
+    if (e.shiftKey && e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); formatActiveFile(paneIdx); return; }
+
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = ta.selectionStart, end = ta.selectionEnd, val = ta.value;
+      if (start === end && !e.shiftKey) {
+        const wordMatch = val.slice(0, start).match(/([a-zA-Z_]\w*)$/);
+        if (wordMatch) {
+          const snip = (SNIPPETS[getFileLang(dom.path)] || []).find(s => s.label === wordMatch[1]);
+          if (snip) {
+            replaceTextRange(paneIdx, start - wordMatch[1].length, start, snip.insert.replace('$1', ''));
+            return;
+          }
+        }
+      }
+      const indentStr = state.useTabs ? '\t' : ' '.repeat(state.tabSize);
+      if (start === end && !e.shiftKey) {
+        replaceTextRange(paneIdx, start, end, indentStr);
+      } else {
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const lineEnd = val.indexOf('\n', end);
+        const actualEnd = lineEnd === -1 ? val.length : lineEnd;
+        const updated = val.slice(lineStart, actualEnd).split('\n').map(l => {
+          if (e.shiftKey) {
+            if (l.startsWith('\t')) return l.slice(1);
+            const sp = ' '.repeat(state.tabSize);
+            return l.startsWith(sp) ? l.slice(sp.length) : l.replace(/^ +/, '');
+          }
+          return indentStr + l;
+        }).join('\n');
+        replaceTextRange(paneIdx, lineStart, actualEnd, updated, true);
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const start = ta.selectionStart, val = ta.value;
+      const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+      const curLine = val.slice(lineStart, start);
+      const baseIndent = curLine.match(/^[\t ]*/)[0];
+      const extra = /[\{\(\[:]\s*$/.test(curLine) ? (state.useTabs ? '\t' : ' '.repeat(state.tabSize)) : '';
+      replaceTextRange(paneIdx, start, ta.selectionEnd, '\n' + baseIndent + extra);
+      return;
+    }
+
+    const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+    if (pairs[e.key] && !mod && !e.altKey) {
+      const start = ta.selectionStart, end = ta.selectionEnd;
+      if (start !== end) {
+        e.preventDefault();
+        const sel = ta.value.slice(start, end);
+        replaceTextRange(paneIdx, start, end, e.key + sel + pairs[e.key]);
+        ta.selectionStart = start + 1;
+        ta.selectionEnd = end + 1;
+        return;
+      }
+    }
+
+    if (mod && e.key === '/') { e.preventDefault(); toggleLineComment(paneIdx); return; }
+    if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); triggerMultiOccurrenceEdit(paneIdx); return; }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      moveCurrentLine(paneIdx, e.key === 'ArrowUp' ? -1 : 1);
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveActiveFile(paneIdx); return; }
+  }
+
+  function replaceTextRange(paneIdx, start, end, replacement, selectReplaced = false) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const ta = dom.ta;
+    const f = state.files.get(dom.path);
+    const cache = touchLRU(dom.path);
+    cache.undo.push({ text: ta.value, sel: ta.selectionStart });
+    if (cache.undo.length > 150) cache.undo.shift();
+    cache.redo = [];
+
+    ta.value = ta.value.slice(0, start) + replacement + ta.value.slice(end);
+    if (f) f.content = ta.value;
+    ta.selectionStart = selectReplaced ? start : start + replacement.length;
+    ta.selectionEnd = start + replacement.length;
+    cache.selStart = ta.selectionStart;
+    cache.selEnd = ta.selectionEnd;
+    renderTabs(paneIdx);
+    renderVirtualTree();
+    updateEditorVisuals(paneIdx);
+    updateStatusBar();
+    scheduleAutoSave();
+  }
+
+  function toggleLineComment(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const lang = LANG_BY_ID[getFileLang(dom.path)] || LANG_BY_ID.plaintext;
+    if (!lang.comment) return;
+    const prefix = lang.comment.split(' ')[0];
+    const ta = dom.ta, val = ta.value;
+    const lineStart = val.lastIndexOf('\n', ta.selectionStart - 1) + 1;
+    const lineEnd = val.indexOf('\n', ta.selectionEnd);
+    const end = lineEnd === -1 ? val.length : lineEnd;
+    const lines = val.slice(lineStart, end).split('\n');
+    const allCommented = lines.every(l => l.trim().startsWith(prefix));
+    const next = lines.map(l => {
+      if (allCommented) return l.replace(new RegExp(`^(\\s*)${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s?`), '$1');
+      return l.replace(/^(\s*)/, `$1${prefix} `);
+    }).join('\n');
+    replaceTextRange(paneIdx, lineStart, end, next, true);
+  }
+
+  function moveCurrentLine(paneIdx, dir) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const { line } = getActiveLineCol(paneIdx);
+    const lines = dom.ta.value.split('\n');
+    const idx = line - 1, target = idx + dir;
+    if (target < 0 || target >= lines.length) return;
+    [lines[idx], lines[target]] = [lines[target], lines[idx]];
+    replaceTextRange(paneIdx, 0, dom.ta.value.length, lines.join('\n'));
+    jumpToLine(paneIdx, target + 1, 1);
+  }
+
+  async function triggerMultiOccurrenceEdit(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const ta = dom.ta;
+    let word = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+    if (!word) {
+      const before = ta.value.slice(0, ta.selectionStart).match(/[\w$]+$/);
+      const after = ta.value.slice(ta.selectionStart).match(/^[\w$]+/);
+      word = (before ? before[0] : '') + (after ? after[0] : '');
+    }
+    if (!word) return;
+    const re = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+    const count = (ta.value.match(re) || []).length;
+    const nextVal = await openDialog({
+      title: `マルチカーソル一括置換（${count}件一致）`,
+      desc: `このファイル内の「${word}」をすべて置換します：`,
+      inputValue: word,
+      okLabel: 'すべて置換'
+    });
+    if (nextVal !== null && nextVal !== word) {
+      replaceTextRange(paneIdx, 0, ta.value.length, ta.value.replace(re, nextVal));
+      showToast(`「${word}」を ${count}件 置換しました`);
+    }
+  }
+
+  function saveActiveFile(paneIdx = state.activePane) {
+    const path = state.panes[paneIdx].activeTab;
+    if (!path) return;
+    const f = state.files.get(path);
+    if (!f) return;
+    f.savedContent = f.content;
+    renderTabs(0);
+    if (state.splitMode !== 'none') renderTabs(1);
+    renderVirtualTree();
+    scheduleAutoSave();
+    showToast(`${path} を保存しました`);
+  }
+
+  function downloadActiveFile() {
+    const path = state.panes[state.activePane].activeTab;
+    if (!path || !state.files.has(path)) { showToast('ダウンロードするファイルを開いてください'); return; }
+    const f = state.files.get(path);
+    const blob = f.binary
+      ? new Blob([f.content], { type: 'application/octet-stream' })
+      : new Blob([f.content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = path.split('/').pop();
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`${path.split('/').pop()} をダウンロードしました`);
+  }
+
+  /* 補完UI */
+  let acItems = [], acIdx = 0;
+
+  function showAutocomplete(paneIdx) {
+    const dom = paneDom[paneIdx];
+    if (!dom) return;
+    const ta = dom.ta;
+    const before = ta.value.slice(0, ta.selectionStart);
+    const prefixMatch = before.match(/([\w$@-]+)$/);
+    const prefix = prefixMatch ? prefixMatch[1].toLowerCase() : '';
+    const lang = LANG_BY_ID[getFileLang(dom.path)] || LANG_BY_ID.plaintext;
+
+    const list = [];
+    for (const s of (SNIPPETS[lang.id] || [])) {
+      if (!prefix || s.label.toLowerCase().startsWith(prefix)) {
+        list.push({ label: s.label, insert: s.insert.replace('$1', ''), kind: s.desc || 'スニペット' });
+      }
+    }
+    for (const kw of (lang.keywords || [])) {
+      if (!prefix || kw.toLowerCase().startsWith(prefix)) list.push({ label: kw, insert: kw, kind: '予約語' });
+    }
+    for (const ty of (lang.types || [])) {
+      if (!prefix || ty.toLowerCase().startsWith(prefix)) list.push({ label: ty, insert: ty, kind: '型・API' });
+    }
+    if (list.length === 0) return;
+
+    acItems = list.slice(0, 20);
+    acIdx = 0;
+    const box = document.getElementById('autocomplete-box');
+    const rect = ta.getBoundingClientRect();
+    const { line, col } = getActiveLineCol(paneIdx);
+    const top = Math.min(window.innerHeight - 230, Math.max(40, rect.top + 10 + line * getLineHeightPx() - ta.scrollTop));
+    const left = Math.min(window.innerWidth - 260, Math.max(60, rect.left + 12 + Math.min(col, 40) * 8));
+    box.style.top = top + 'px';
+    box.style.left = left + 'px';
+    box.style.display = 'block';
+    renderAutocomplete();
+  }
+
+  function renderAutocomplete() {
+    document.getElementById('autocomplete-box').innerHTML = acItems.map((it, idx) =>
+      `<div class="ac-item${idx === acIdx ? ' selected' : ''}" data-idx="${idx}">
+        <span>${escHtml(it.label)}</span>
+        <span class="ac-kind">${escHtml(it.kind)}</span>
+      </div>`
+    ).join('');
+  }
+
+  function moveAutocompleteSelection(delta) {
+    acIdx = (acIdx + delta + acItems.length) % acItems.length;
+    renderAutocomplete();
+  }
+
+  function applySelectedAutocomplete(paneIdx) {
+    const item = acItems[acIdx];
+    const dom = paneDom[paneIdx];
+    hideAutocomplete();
+    if (!item || !dom) return;
+    const ta = dom.ta;
+    const m = ta.value.slice(0, ta.selectionStart).match(/([\w$@-]+)$/);
+    const start = m ? ta.selectionStart - m[1].length : ta.selectionStart;
+    replaceTextRange(paneIdx, start, ta.selectionStart, item.insert);
+  }
+
+  function hideAutocomplete() {
+    document.getElementById('autocomplete-box').style.display = 'none';
+  }
+
+  /* =========================================================================
+   * 10. プロジェクト横断検索・置換
+   * ========================================================================= */
+  let lastSearchResults = [];
+
+  function runProjectSearch() {
+    const q = document.getElementById('search-query').value;
+    const resEl = document.getElementById('search-results');
+    const sumEl = document.getElementById('search-summary');
+    if (!q) {
+      lastSearchResults = [];
+      resEl.innerHTML = '';
+      sumEl.textContent = 'キーワードを入力して検索';
+      return;
+    }
+
+    let regex;
+    try {
+      let pattern = state.searchFlags.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (state.searchFlags.wholeWord) pattern = `\\b${pattern}\\b`;
+      regex = new RegExp(pattern, state.searchFlags.caseSensitive ? 'g' : 'gi');
+    } catch (_) {
+      sumEl.textContent = '正規表現の構文エラー';
+      resEl.innerHTML = '';
+      return;
+    }
+
+    const grouped = [];
+    let totalMatches = 0;
+
+    for (const [path, file] of state.files.entries()) {
+      if (file.binary) continue;
+      if (path.split('/').some(seg => IGNORED_DIRS.has(seg))) continue;
+      const lines = file.content.split('\n');
+      const matches = [];
+      for (let i = 0; i < lines.length; i++) {
+        regex.lastIndex = 0;
+        if (regex.test(lines[i])) {
+          matches.push({ line: i + 1, text: lines[i] });
+          totalMatches++;
+          if (matches.length >= 100) break;
+        }
+      }
+      if (matches.length > 0) grouped.push({ path, matches });
+    }
+
+    lastSearchResults = grouped;
+    sumEl.textContent = `${grouped.length}ファイルで ${totalMatches}件 一致`;
+
+    resEl.innerHTML = grouped.map(g => {
+      const rows = g.matches.map(m => {
+        regex.lastIndex = 0;
+        const highlighted = escHtml(m.text.trim().slice(0, 120)).replace(regex, s => `<mark>${s}</mark>`);
+        return `<div class="sr-match" data-path="${escHtml(g.path)}" data-line="${m.line}"><span class="ln">${m.line}</span>${highlighted}</div>`;
+      }).join('');
+      return `<div class="sr-file"><span>${escHtml(g.path)}</span><span class="sr-count">${g.matches.length}</span></div>${rows}`;
+    }).join('');
+  }
+
+  function replaceAllInProject() {
+    const q = document.getElementById('search-query').value;
+    const rep = document.getElementById('replace-query').value;
+    if (!q || lastSearchResults.length === 0) return;
+    let pattern = state.searchFlags.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (state.searchFlags.wholeWord) pattern = `\\b${pattern}\\b`;
+    const regex = new RegExp(pattern, state.searchFlags.caseSensitive ? 'g' : 'gi');
+    let count = 0;
+    for (const g of lastSearchResults) {
+      const f = state.files.get(g.path);
+      if (!f || f.binary) continue;
+      f.content = f.content.replace(regex, rep);
+      count++;
+    }
+    renderPaneEditor(0);
+    if (state.splitMode !== 'none') renderPaneEditor(1);
+    renderTabs(0);
+    if (state.splitMode !== 'none') renderTabs(1);
+    renderVirtualTree();
+    runProjectSearch();
+    scheduleAutoSave();
+    showToast(`${count}ファイルを一括置換しました`);
+  }
+
+  /* =========================================================================
+   * 11. 単独プレビュー（別タブ・エディタUIゼロ・未保存バッファ即時反映）
+   * ========================================================================= */
+  function resolveRelativePath(baseFile, relPath) {
+    if (/^(https?:|data:|blob:|mailto:|#)/i.test(relPath)) return null;
+    const cleanRel = relPath.split('?')[0].split('#')[0];
+    const baseParts = baseFile.split('/');
+    baseParts.pop();
+    for (const part of cleanRel.split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..') baseParts.pop();
+      else baseParts.push(part);
+    }
+    return baseParts.join('/');
+  }
+
+  function stripBasicTypeScript(ts) {
+    return ts
+      .replace(/\b(?:interface|type)\s+\w+[\s\S]*?(?:\n\}|;)/g, '')
+      .replace(/:\s*(?:string|number|boolean|void|any|unknown|never|object|\w+(?:<[^>]+>)?)(?=[,\)\s=;])/g, '')
+      .replace(/\bas\s+\w+/g, '');
+  }
+
+  function buildStandaloneHtmlPreview(entryPath) {
+    const entry = state.files.get(entryPath);
+    if (!entry || entry.binary) return '<h1>バイナリファイルは直接プレビューできません。</h1>';
+    let html = entry.content;
+
+    html = html.replace(/<link\s+[^>]*href=["']([^"']+)["'][^>]*>/gi, (tag, href) => {
+      if (!/stylesheet/i.test(tag)) return tag;
+      const target = resolveRelativePath(entryPath, href);
+      if (target && state.files.has(target) && !state.files.get(target).binary) {
+        return `<style>/* ${target} */\n${state.files.get(target).content}\n</style>`;
+      }
+      return tag;
+    });
+
+    const assetMap = {};
+    for (const [p, f] of state.files.entries()) {
+      if (f.binary) {
+        let bin = '';
+        for (let i = 0; i < f.content.length; i++) bin += String.fromCharCode(f.content[i]);
+        assetMap[p] = { binary: true, b64: btoa(bin) };
+      } else {
+        assetMap[p] = { binary: false, text: f.content };
+      }
+    }
+
+    const fetchShim = `<script>
+(function(){
+  const __FS = ${JSON.stringify(assetMap)};
+  const __BASE = ${JSON.stringify(entryPath)};
+  function __resolve(rel){
+    const parts = __BASE.split('/'); parts.pop();
+    for (const p of rel.split('?')[0].split('/')) {
+      if (!p || p === '.') continue;
+      if (p === '..') parts.pop(); else parts.push(p);
+    }
+    return parts.join('/');
+  }
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (url && !/^(https?:|data:|blob:)/i.test(url)) {
+      const key = __resolve(url);
+      if (__FS[key]) {
+        const entry = __FS[key];
+        if (entry.binary) {
+          const bin = atob(entry.b64);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return Promise.resolve(new Response(arr.buffer, { status: 200, headers: { 'Content-Type': 'application/wasm' } }));
+        }
+        return Promise.resolve(new Response(entry.text, { status: 200, headers: { 'Content-Type': 'text/plain' } }));
+      }
+    }
+    return origFetch(input, init);
+  };
+})();
+<\/script>`;
+
+    html = html.replace(/<script\s+[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi, (tag, src) => {
+      const target = resolveRelativePath(entryPath, src);
+      if (target && state.files.has(target) && !state.files.get(target).binary) {
+        let code = state.files.get(target).content;
+        if (target.endsWith('.ts') || target.endsWith('.tsx')) code = stripBasicTypeScript(code);
+        return `<script>/* ${target} */\n${code}\n<\/script>`;
+      }
+      return tag;
+    });
+
+    if (html.includes('<head>')) return html.replace('<head>', '<head>\n' + fetchShim);
+    return fetchShim + '\n' + html;
+  }
+
+  function renderMarkdownToHtml(md) {
+    const lines = md.split('\n');
+    let out = '', inCode = false, inList = false;
+    for (const raw of lines) {
+      if (raw.trim().startsWith('```')) {
+        if (inList) { out += '</ul>'; inList = false; }
+        out += inCode ? '</code></pre>' : '<pre><code>';
+        inCode = !inCode;
+        continue;
+      }
+      if (inCode) { out += escHtml(raw) + '\n'; continue; }
+      const h = raw.match(/^(#{1,6})\s+(.*)$/);
+      if (h) {
+        if (inList) { out += '</ul>'; inList = false; }
+        out += `<h${h[1].length}>${inlineMd(h[2])}</h${h[1].length}>`;
+      } else if (/^\s*[-*]\s+/.test(raw)) {
+        if (!inList) { out += '<ul>'; inList = true; }
+        out += `<li>${inlineMd(raw.replace(/^\s*[-*]\s+/, ''))}</li>`;
+      } else if (/^\s*>\s?/.test(raw)) {
+        if (inList) { out += '</ul>'; inList = false; }
+        out += `<blockquote>${inlineMd(raw.replace(/^\s*>\s?/, ''))}</blockquote>`;
+      } else if (raw.trim() === '') {
+        if (inList) { out += '</ul>'; inList = false; }
+      } else {
+        if (inList) { out += '</ul>'; inList = false; }
+        out += `<p>${inlineMd(raw)}</p>`;
+      }
+    }
+    if (inList) out += '</ul>';
+    if (inCode) out += '</code></pre>';
+    return out;
+  }
+
+  function inlineMd(s) {
+    return escHtml(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  }
+
+  function buildStandaloneDocPage(title, bodyHtml, isDark) {
+    return `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escHtml(title)}</title><style>
+      body{margin:0;padding:36px 22px;background:${isDark ? '#0d1117' : '#ffffff'};color:${isDark ? '#e6edf3' : '#1f2328'};font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;line-height:1.75;}
+      main{max-width:780px;margin:0 auto;}
+      h1,h2,h3{border-bottom:1px solid ${isDark ? '#21262d' : '#d0d7de'};padding-bottom:6px;margin-top:24px;}
+      code{background:${isDark ? '#161b22' : '#f6f8fa'};padding:2px 6px;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:0.9em;}
+      pre{background:${isDark ? '#161b22' : '#f6f8fa'};border:1px solid ${isDark ? '#30363d' : '#d0d7de'};padding:14px;border-radius:8px;overflow:auto;}
+      pre code{background:none;padding:0;}
+      blockquote{margin:14px 0;padding:8px 16px;border-left:4px solid #58a6ff;color:${isDark ? '#8b949e' : '#57606a'};background:${isDark ? 'rgba(88,166,255,0.06)' : 'rgba(9,105,218,0.05)'};border-radius:0 6px 6px 0;}
+      a{color:#58a6ff;}
+    </style></head><body><main>${bodyHtml}</main></body></html>`;
+  }
+
+  function openStandalonePreview(targetPath = null) {
+    const path = targetPath || state.panes[state.activePane].activeTab;
+    if (!path || !state.files.has(path)) { showToast('プレビューするファイルを開いてください'); return; }
+    const file = state.files.get(path);
+    const lang = getFileLang(path);
+    let htmlOut = '';
+
+    if (lang === 'html') {
+      htmlOut = buildStandaloneHtmlPreview(path);
+    } else if (lang === 'markdown') {
+      htmlOut = buildStandaloneDocPage(path, renderMarkdownToHtml(file.content), state.theme === 'dark');
+    } else if (lang === 'json') {
+      let pretty = file.content;
+      try { pretty = JSON.stringify(JSON.parse(file.content), null, 2); } catch (_) {}
+      htmlOut = buildStandaloneDocPage(path, `<pre><code>${escHtml(pretty)}</code></pre>`, state.theme === 'dark');
+    } else if (lang === 'xml' || lang === 'yaml') {
+      htmlOut = buildStandaloneDocPage(path, `<pre><code>${escHtml(file.content)}</code></pre>`, state.theme === 'dark');
+    } else if (state.files.has('web/index.html')) {
+      htmlOut = buildStandaloneHtmlPreview('web/index.html');
+    } else {
+      htmlOut = buildStandaloneDocPage(path, `<pre><code>${escHtml(file.binary ? 'バイナリファイル' : file.content)}</code></pre>`, state.theme === 'dark');
+    }
+
+    const blob = new Blob([htmlOut], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    state.blobUrls.push(url);
+    const win = window.open(url, '_blank', 'noopener');
+    if (!win) {
+      document.getElementById('preview-modal-title').textContent = `プレビュー — ${path}`;
+      document.getElementById('preview-open-tab').href = url;
+      document.getElementById('preview-iframe').srcdoc = htmlOut;
+      document.getElementById('preview-modal').classList.add('open');
+    } else {
+      showToast(`${path} を別タブでプレビューしました`);
+    }
+  }
+
+  /* =========================================================================
+   * 12. 実行・出力コンソール（Web Worker / WASM / Pythonサブセット / 強制停止）
+   * ========================================================================= */
+  function openRunnerDrawer(open) {
+    state.runnerOpen = open;
+    document.getElementById('runner-drawer').classList.toggle('open', open);
+    document.getElementById('act-runner').classList.toggle('active', open);
+  }
+
+  function setRunnerStatus(statusText, cls) {
+    const el = document.getElementById('runner-status');
+    el.textContent = statusText;
+    el.className = `runner-pill ${cls}`;
+    document.getElementById('btn-runner-stop').disabled = (cls !== 'running');
+  }
+
+  function appendOutput(text, cls = 'stdout') {
+    const out = document.getElementById('runner-output');
+    const div = document.createElement('div');
+    div.className = `out-line out-${cls}`;
+    div.textContent = text;
+    out.appendChild(div);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function appendPreviewButton(url, label) {
+    const out = document.getElementById('runner-output');
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.className = 'out-link-btn';
+    a.textContent = label;
+    out.appendChild(a);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function stopRunningProcess() {
+    if (state.activeWorker) {
+      state.activeWorker.terminate();
+      state.activeWorker = null;
+      appendOutput('[ユーザー操作により実行を強制停止しました]', 'warn');
+    }
+    if (state.activeRunTimer) { clearTimeout(state.activeRunTimer); state.activeRunTimer = null; }
+    setRunnerStatus('停止済み', 'error');
+  }
+
+  function runActiveFile() {
+    const path = state.panes[state.activePane].activeTab;
+    if (!path || !state.files.has(path)) { showToast('実行するファイルを開いてください'); return; }
+    stopRunningProcess();
+    openRunnerDrawer(true);
+    document.getElementById('runner-output').innerHTML = '';
+
+    const file = state.files.get(path);
+    const lang = getFileLang(path);
+    appendOutput(`> ${path} (${LANG_BY_ID[lang]?.name || lang}) を実行中...`, 'info');
+
+    if (lang === 'javascript' || lang === 'typescript') {
+      runJsInWorker(lang === 'typescript' ? stripBasicTypeScript(file.content) : file.content);
+    } else if (lang === 'python') {
+      runPythonLite(file.content);
+    } else if (lang === 'wasm' && file.binary) {
+      runWasmBinary(file.content);
+    } else if (lang === 'html' || lang === 'markdown' || lang === 'json' || lang === 'xml' || lang === 'yaml') {
+      setRunnerStatus('準備完了', 'idle');
+      appendOutput(`${path} を検証しました。単独プレビューを開きます...`, 'success');
+      openStandalonePreview(path);
+    } else {
+      setRunnerStatus('情報', 'idle');
+      appendOutput(`ブラウザ内ランナーは JavaScript / TypeScript / Python（基本構文）/ WebAssembly (.wasm) の実行、および HTML / Markdown / JSON / XML / YAML の単独プレビューに対応しています。`, 'info');
+      appendOutput(`${LANG_BY_ID[lang]?.name || lang} はシンタックスハイライト・折りたたみ・検索置換・編集機能が利用できます。`, 'stdout');
+    }
+  }
+
+  function runJsInWorker(code) {
+    setRunnerStatus('実行中', 'running');
+    const workerSrc = `
+      const send = (t, args) => self.postMessage({ type: t, text: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') });
+      console.log = (...a) => send('stdout', a);
+      console.warn = (...a) => send('warn', a);
+      console.error = (...a) => send('stderr', a);
+      try {
+        const res = (new Function(${JSON.stringify(code)}))();
+        if (res !== undefined) send('stdout', [res]);
+        self.postMessage({ type: 'done' });
+      } catch (err) {
+        self.postMessage({ type: 'stderr', text: err.stack || err.message });
+        self.postMessage({ type: 'fail' });
+      }
+    `;
+    const blob = new Blob([workerSrc], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    const worker = new Worker(url);
+    state.activeWorker = worker;
+
+    worker.onmessage = (ev) => {
+      const msg = ev.data;
+      if (msg.type === 'done') {
+        setRunnerStatus('完了 (0)', 'idle');
+        appendOutput('[正常に終了しました]', 'success');
+        worker.terminate(); state.activeWorker = null; URL.revokeObjectURL(url);
+      } else if (msg.type === 'fail') {
+        setRunnerStatus('エラー (1)', 'error');
+        worker.terminate(); state.activeWorker = null; URL.revokeObjectURL(url);
+      } else {
+        appendOutput(msg.text, msg.type);
+      }
+    };
+    worker.onerror = (err) => {
+      appendOutput(err.message || '実行時エラーが発生しました', 'stderr');
+      setRunnerStatus('エラー', 'error');
+      worker.terminate(); state.activeWorker = null; URL.revokeObjectURL(url);
+    };
+  }
+
+  function runWasmBinary(bytes) {
+    setRunnerStatus('実行中', 'running');
+    WebAssembly.instantiate(bytes).then(({ instance }) => {
+      const exportsList = Object.keys(instance.exports);
+      appendOutput(`WASMモジュールを起動しました。エクスポート関数: [${exportsList.join(', ')}]`, 'success');
+      if (typeof instance.exports.add === 'function') {
+        appendOutput(`add(19, 23) => ${instance.exports.add(19, 23)}`, 'stdout');
+      } else if (typeof instance.exports.main === 'function') {
+        appendOutput(`main() => ${instance.exports.main()}`, 'stdout');
+      }
+      setRunnerStatus('完了 (0)', 'idle');
+    }).catch(err => {
+      appendOutput(`WASMエラー: ${err.message}`, 'stderr');
+      setRunnerStatus('エラー', 'error');
+    });
+  }
+
+  function runPythonLite(code) {
+    setRunnerStatus('実行中', 'running');
+    const hasVenv = [...state.files.keys()].some(p => p.startsWith('.venv/') || p.startsWith('venv/'));
+    if (hasVenv) appendOutput('[ワークスペース内の仮想環境 .venv を検出しました]', 'info');
+
+    try {
+      const lines = code.split('\n');
+      const env = {
+        sum: (arr) => arr.reduce((a, b) => a + b, 0),
+        len: (x) => x.length,
+        range: (a, b) => {
+          const start = b === undefined ? 0 : a;
+          const end = b === undefined ? a : b;
+          return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
+        },
+        print: (...args) => appendOutput(args.map(a => Array.isArray(a) ? '[' + a.join(', ') + ']' : String(a)).join(' '), 'stdout')
+      };
+
+      let js = '';
+      const indentStack = [0];
+      for (const raw of lines) {
+        if (!raw.trim() || raw.trim().startsWith('#') || raw.trim().startsWith('"""')) continue;
+        const indent = raw.match(/^ */)[0].length;
+        while (indent < indentStack[indentStack.length - 1]) { indentStack.pop(); js += '}\n'; }
+        let stmt = raw.trim();
+        if (stmt.startsWith('def ')) {
+          stmt = stmt.replace(/^def\s+(\w+)\s*\(([^)]*)\)\s*:/, 'function $1($2) {');
+          indentStack.push(indent + 4);
+        } else if (stmt.startsWith('for ')) {
+          stmt = stmt.replace(/^for\s+(\w+)\s+in\s+(.+):$/, 'for (let $1 of $2) {');
+          indentStack.push(indent + 4);
+        } else if (stmt.startsWith('if ')) {
+          stmt = stmt.replace(/^if\s+(.+):$/, 'if ($1) {');
+          indentStack.push(indent + 4);
+        } else if (stmt.startsWith('elif ')) {
+          stmt = stmt.replace(/^elif\s+(.+):$/, '} else if ($1) {');
+        } else if (stmt === 'else:') {
+          stmt = '} else {';
+        } else if (/^([a-zA-Z_]\w*)\s*,\s*([a-zA-Z_]\w*)\s*=\s*(.+)$/.test(stmt)) {
+          const m = stmt.match(/^([a-zA-Z_]\w*)\s*,\s*([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+          stmt = `[${m[1]}, ${m[2]}] = [${m[3]}];`;
+        } else if (/^([a-zA-Z_]\w*)\s*=\s*(.+)$/.test(stmt) && !stmt.includes('==')) {
+          stmt = 'var ' + stmt + ';';
+        } else {
+          stmt = stmt.replace(/\.append\(/g, '.push(') + ';';
+        }
+        js += stmt + '\n';
+      }
+      while (indentStack.length > 1) { indentStack.pop(); js += '}\n'; }
+
+      const fn = new Function('sum', 'len', 'range', 'print', js);
+      fn(env.sum, env.len, env.range, env.print);
+      setRunnerStatus('完了 (0)', 'idle');
+      appendOutput('[正常に終了しました]', 'success');
+    } catch (err) {
+      appendOutput(`Python実行エラー: ${err.message}`, 'stderr');
+      setRunnerStatus('エラー (1)', 'error');
+    }
+  }
+
+  /* =========================================================================
+   * 13. ステータスバー・言語選択・コマンドパレット
+   * ========================================================================= */
+  function updateStatusBar() {
+    const path = state.panes[state.activePane].activeTab;
+    const cursorEl = document.getElementById('st-cursor');
+    const langEl = document.getElementById('st-lang');
+    const indentEl = document.getElementById('st-indent');
+    const wrapEl = document.getElementById('st-wrap');
+    const themeEl = document.getElementById('st-theme');
+    const venvEl = document.getElementById('st-venv');
+    const bmEl = document.getElementById('st-bookmarks');
+
+    if (path && state.files.has(path)) {
+      const langId = getFileLang(path);
+      langEl.textContent = LANG_BY_ID[langId]?.name || 'プレーンテキスト';
+      const { line, col, selLen } = getActiveLineCol(state.activePane);
+      cursorEl.textContent = selLen > 0 ? `${line}行, ${col}列 (${selLen}文字選択)` : `${line}行, ${col}列`;
+
+      const hasVenv = [...state.files.keys()].some(p => p.startsWith('.venv/') || p.startsWith('venv/'));
+      venvEl.style.display = (langId === 'python' && hasVenv) ? 'inline-flex' : 'none';
+
+      const bms = state.bookmarks.get(path);
+      bmEl.style.display = (bms && bms.size > 0) ? 'inline-flex' : 'none';
+      if (bms) bmEl.textContent = `しおり: ${bms.size}`;
+    } else {
+      langEl.textContent = '未選択';
+      cursorEl.textContent = '1行, 1列';
+      venvEl.style.display = 'none';
+      bmEl.style.display = 'none';
+    }
+
+    indentEl.textContent = state.useTabs ? `タブ: ${state.tabSize}` : `スペース: ${state.tabSize}`;
+    wrapEl.textContent = state.wordWrap ? '折り返し: ON' : '折り返し: OFF';
+    themeEl.textContent = state.theme === 'dark' ? 'ダーク' : 'ライト';
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    try { localStorage.setItem('fluxcode_theme', state.theme); } catch (_) {}
+    updateStatusBar();
+  }
+
+  function toggleWordWrap() {
+    state.wordWrap = !state.wordWrap;
+    renderPaneEditor(0);
+    if (state.splitMode !== 'none') renderPaneEditor(1);
+    updateStatusBar();
+    showToast(`行の折り返しを${state.wordWrap ? 'オン' : 'オフ'}にしました`);
+  }
+
+  function toggleSidebar(force = null, tab = null) {
+    if (tab && state.sidebarOpen && state.sidebarTab === tab && force === null) {
+      state.sidebarOpen = false;
+    } else {
+      state.sidebarOpen = force !== null ? force : !state.sidebarOpen;
+      if (tab) state.sidebarTab = tab;
+    }
+    document.getElementById('sidebar').classList.toggle('collapsed', !state.sidebarOpen);
+    document.getElementById('sidebar-backdrop').classList.toggle('open', state.sidebarOpen && window.innerWidth <= 900);
+    document.getElementById('panel-explorer').classList.toggle('active', state.sidebarTab === 'explorer');
+    document.getElementById('panel-search').classList.toggle('active', state.sidebarTab === 'search');
+    document.getElementById('act-explorer').classList.toggle('active', state.sidebarOpen && state.sidebarTab === 'explorer');
+    document.getElementById('act-search').classList.toggle('active', state.sidebarOpen && state.sidebarTab === 'search');
+    if (state.sidebarOpen && state.sidebarTab === 'search') {
+      setTimeout(() => document.getElementById('search-query').focus(), 40);
+    }
+  }
+
+  function setSplitMode(mode) {
+    state.splitMode = state.splitMode === mode ? 'none' : mode;
+    const ws = document.getElementById('split-workspace');
+    ws.className = state.splitMode === 'vertical' ? 'split-vertical' : (state.splitMode === 'horizontal' ? 'split-horizontal' : '');
+    const p1 = document.getElementById('pane-1');
+    if (state.splitMode === 'none') {
+      p1.style.display = 'none';
+      state.activePane = 0;
+    } else {
+      p1.style.display = 'flex';
+      if (!state.panes[1].activeTab && state.panes[0].activeTab) {
+        const alt = [...state.files.keys()].find(k => k !== state.panes[0].activeTab) || state.panes[0].activeTab;
+        openFile(alt, 1, null, null, false);
+      } else {
+        renderTabs(1);
+        renderPaneEditor(1);
+      }
+    }
+    document.getElementById('btn-split-v').classList.toggle('active', state.splitMode === 'vertical');
+    document.getElementById('btn-split-h').classList.toggle('active', state.splitMode === 'horizontal');
+    renderTabs(0);
+    updateStatusBar();
+  }
+
+  function toggleZenMode(force = null) {
+    state.zenMode = force !== null ? force : !state.zenMode;
+    document.body.classList.toggle('zen-mode', state.zenMode);
+  }
+
+  const COMMANDS = [
+    { id: 'theme', label: 'テーマ：ダーク／ライトを切り替え', run: toggleTheme },
+    { id: 'zen', label: '表示：集中モード（Zenモード）を切り替え', run: () => toggleZenMode() },
+    { id: 'split-v', label: '表示：左右に画面分割を切り替え', run: () => setSplitMode('vertical') },
+    { id: 'split-h', label: '表示：上下に画面分割を切り替え', run: () => setSplitMode('horizontal') },
+    { id: 'wrap', label: 'エディタ：行の折り返しを切り替え', run: toggleWordWrap },
+    { id: 'format', label: 'エディタ：現在のコードを整形（フォーマット）', run: () => formatActiveFile() },
+    { id: 'find', label: '検索：このファイル内を検索・置換', run: () => openFindBar(true) },
+    { id: 'search', label: '検索：プロジェクト横断検索・置換', run: () => toggleSidebar(true, 'search') },
+    { id: 'run', label: '実行：現在のファイルを実行', run: runActiveFile },
+    { id: 'preview', label: 'プレビュー：エディタUIなしで別タブ表示', run: () => openStandalonePreview() },
+    { id: 'reopen', label: 'タブ：閉じたタブを開き直す', run: reopenClosedTab },
+    { id: 'bm-toggle', label: 'ブックマーク：現在行にしおりを付ける／外す', run: () => {
+      const path = state.panes[state.activePane].activeTab;
+      if (!path) return;
+      toggleBookmark(path, getActiveLineCol(state.activePane).line);
+      updateEditorVisuals(state.activePane);
+      updateStatusBar();
+    }},
+    { id: 'bm-next', label: 'ブックマーク：次のしおりへ移動', run: jumpToNextBookmark },
+    { id: 'new-file', label: 'ファイル：新しいファイルを作成', run: () => promptCreateFile('') },
+    { id: 'new-folder', label: 'ファイル：新しいフォルダを作成', run: () => promptCreateFolder('') },
+    { id: 'open-local', label: 'ファイル：ローカルのフォルダ／ファイルを開く', run: openLocalFilesOrFolder },
+    { id: 'download', label: 'ファイル：現在のファイルをダウンロード', run: downloadActiveFile },
+    { id: 'export-json', label: 'ワークスペース：プロジェクト全体をJSON出力', run: exportWorkspaceJson },
+    { id: 'reset-ws', label: 'ワークスペース：初期サンプル状態にリセット', run: async () => {
+      const ok = await openDialog({ title: 'ワークスペースを初期化', desc: 'ワークスペース内のすべてのファイルを削除して空の状態に戻しますか？', okLabel: 'すべて消去', danger: true });
+      if (!ok) return;
+      initWorkspace(true);
+      state.folders.clear(); state.expandedFolders.clear();
+      state.panes[0].tabs = []; state.panes[0].activeTab = null; state.panes[0].pinned.clear();
+      state.panes[1].tabs = []; state.panes[1].activeTab = null; state.panes[1].pinned.clear();
+      buildFlatTree(); renderTabs(0); renderPaneEditor(0); updateStatusBar();
+      showToast('ワークスペースを空にしました');
+    }},
+    { id: 'help', label: 'ヘルプ：ショートカット一覧を表示', run: () => document.getElementById('help-modal').classList.add('open') },
+    { id: 'runner', label: 'パネル：実行・出力コンソールを切り替え', run: () => openRunnerDrawer(!state.runnerOpen) }
+  ];
+
+  let palItems = [], palIdx = 0;
+
+  function openPalette(prefix = '') {
+    const modal = document.getElementById('palette-modal');
+    const input = document.getElementById('palette-input');
+    modal.classList.add('open');
+    input.value = prefix;
+    renderPaletteItems();
+    setTimeout(() => input.focus(), 10);
+  }
+
+  function closePalette() {
+    document.getElementById('palette-modal').classList.remove('open');
+  }
+
+  function renderPaletteItems() {
+    const raw = document.getElementById('palette-input').value;
+    const isCmd = raw.startsWith('>');
+    const q = (isCmd ? raw.slice(1) : raw).trim().toLowerCase();
+
+    if (isCmd) {
+      palItems = COMMANDS
+        .filter(c => !q || c.label.toLowerCase().includes(q))
+        .map(c => ({ label: c.label, sub: 'コマンド', action: c.run }));
+    } else {
+      palItems = [...state.files.keys()]
+        .filter(p => !q || p.toLowerCase().includes(q))
+        .sort((a, b) => a.localeCompare(b))
+        .map(p => ({ label: p.split('/').pop(), sub: p, action: () => openFile(p) }));
+    }
+    palIdx = 0;
+    const list = document.getElementById('palette-list');
+    if (palItems.length === 0) {
+      list.innerHTML = '<div style="padding:14px;text-align:center;color:var(--fg-3);">一致する候補がありません</div>';
+      return;
+    }
+    list.innerHTML = palItems.map((it, i) =>
+      `<div class="palette-item${i === palIdx ? ' selected' : ''}" data-idx="${i}">
+        <span>${escHtml(it.label)}</span>
+        <span class="palette-sub">${escHtml(it.sub)}</span>
+      </div>`
+    ).join('');
+  }
+
+  /* =========================================================================
+   * 14. ファイル操作・ローカル読込・ダイアログ
+   * ========================================================================= */
+  let dialogResolver = null;
+
+  function openDialog({ title, desc = '', inputValue = null, okLabel = '決定', danger = false }) {
+    return new Promise(resolve => {
+      dialogResolver = resolve;
+      document.getElementById('dialog-title').textContent = title;
+      const descEl = document.getElementById('dialog-desc');
+      descEl.textContent = desc;
+      descEl.style.display = desc ? 'block' : 'none';
+      const inp = document.getElementById('dialog-input');
+      if (inputValue !== null) {
+        inp.style.display = 'block';
+        inp.value = inputValue;
+      } else {
+        inp.style.display = 'none';
+      }
+      const okBtn = document.getElementById('dialog-ok');
+      okBtn.textContent = okLabel;
+      okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+      document.getElementById('dialog-modal').classList.add('open');
+      if (inputValue !== null) setTimeout(() => { inp.focus(); inp.select(); }, 15);
+    });
+  }
+
+  function closeDialog(result) {
+    document.getElementById('dialog-modal').classList.remove('open');
+    if (dialogResolver) { const r = dialogResolver; dialogResolver = null; r(result); }
+  }
+
+  async function promptCreateFile(dirPrefix = '') {
+    const val = await openDialog({
+      title: '新しいファイルを作成',
+      desc: 'ファイルパスを入力してください（例: src/main.ts、app.py）：',
+      inputValue: dirPrefix ? `${dirPrefix}/untitled.ts` : 'untitled.ts',
+      okLabel: '作成'
+    });
+    if (!val || !val.trim()) return;
+    const clean = val.trim().replace(/^\/+/, '');
+    if (state.files.has(clean)) { openFile(clean); return; }
+    state.files.set(clean, { content: '', binary: false, savedContent: '', langOverride: null });
+    const parts = clean.split('/');
+    let acc = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      acc = acc ? `${acc}/${parts[i]}` : parts[i];
+      state.folders.add(acc);
+      state.expandedFolders.add(acc);
+    }
+    buildFlatTree();
+    openFile(clean);
+    scheduleAutoSave();
+  }
+
+  async function promptCreateFolder(dirPrefix = '') {
+    const val = await openDialog({
+      title: '新しいフォルダを作成',
+      desc: 'フォルダ名（またはパス）を入力してください：',
+      inputValue: dirPrefix ? `${dirPrefix}/new-folder` : 'new-folder',
+      okLabel: '作成'
+    });
+    if (!val || !val.trim()) return;
+    const clean = val.trim().replace(/^\/+|\/+$/g, '');
+    state.folders.add(clean);
+    state.expandedFolders.add(clean);
+    buildFlatTree();
+  }
+
+  async function promptRenameFile(oldPath) {
+    const val = await openDialog({
+      title: 'ファイル名を変更',
+      inputValue: oldPath,
+      okLabel: '変更'
+    });
+    if (!val || !val.trim() || val.trim() === oldPath) return;
+    const next = val.trim().replace(/^\/+/, '');
+    const file = state.files.get(oldPath);
+    if (!file) return;
+    state.files.delete(oldPath);
+    state.files.set(next, file);
+    for (const pane of state.panes) {
+      pane.tabs = pane.tabs.map(t => t === oldPath ? next : t);
+      if (pane.activeTab === oldPath) pane.activeTab = next;
+      if (pane.pinned.has(oldPath)) { pane.pinned.delete(oldPath); pane.pinned.add(next); }
+    }
+    buildFlatTree();
+    renderTabs(0); if (state.splitMode !== 'none') renderTabs(1);
+    renderPaneEditor(state.activePane);
+    updateStatusBar();
+    scheduleAutoSave();
+  }
+
+  async function promptDeletePath(targetPath, isDir) {
+    const ok = await openDialog({
+      title: `${isDir ? 'フォルダ' : 'ファイル'}を削除`,
+      desc: `「${targetPath}」をワークスペースから削除しますか？`,
+      okLabel: '削除',
+      danger: true
+    });
+    if (!ok) return;
+    if (isDir) {
+      for (const k of [...state.files.keys()]) {
+        if (k === targetPath || k.startsWith(targetPath + '/')) {
+          state.files.delete(k);
+          closeTab(0, k); closeTab(1, k);
+        }
+      }
+      for (const f of [...state.folders]) {
+        if (f === targetPath || f.startsWith(targetPath + '/')) state.folders.delete(f);
+      }
+    } else {
+      state.files.delete(targetPath);
+      state.panes[0].pinned.delete(targetPath);
+      state.panes[1].pinned.delete(targetPath);
+      closeTab(0, targetPath);
+      closeTab(1, targetPath);
+    }
+    buildFlatTree();
+    scheduleAutoSave();
+  }
+
+  async function openLocalFilesOrFolder() {
+    if (window.showDirectoryPicker) {
+      try {
+        const dirHandle = await window.showDirectoryPicker();
+        state.workspaceName = dirHandle.name;
+        document.getElementById('workspace-title').textContent = dirHandle.name;
+        let loaded = 0;
+        async function readDir(handle, prefix) {
+          for await (const [name, entry] of handle.entries()) {
+            if (IGNORED_DIRS.has(name)) continue;
+            const fullPath = prefix ? `${prefix}/${name}` : name;
+            if (entry.kind === 'directory') {
+              state.folders.add(fullPath);
+              await readDir(entry, fullPath);
+            } else if (entry.kind === 'file' && loaded < 300) {
+              const file = await entry.getFile();
+              const isBin = name.toLowerCase().endsWith('.wasm');
+              if (isBin) {
+                const buf = new Uint8Array(await file.arrayBuffer());
+                state.files.set(fullPath, { content: buf, binary: true, savedContent: buf, langOverride: null });
+              } else {
+                const text = await file.text();
+                state.files.set(fullPath, { content: text, binary: false, savedContent: text, langOverride: null });
+              }
+              loaded++;
+            }
+          }
+        }
+        await readDir(dirHandle, '');
+        buildFlatTree();
+        showToast(`${dirHandle.name} から ${loaded}件 のファイルを読み込みました`);
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    document.getElementById('hidden-file-input').click();
+  }
+
+  function exportWorkspaceJson() {
+    const payload = {};
+    for (const [k, f] of state.files.entries()) {
+      if (!f.binary) payload[k] = f.content;
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fluxcode-workspace.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('プロジェクトをJSON形式で書き出しました');
+  }
+
+  function showToast(msg) {
+    const stack = document.getElementById('toast-stack');
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.textContent = msg;
+    stack.appendChild(div);
+    setTimeout(() => div.remove(), 2600);
+  }
+
+  /* =========================================================================
+   * 15. 言語選択ポップオーバー
+   * ========================================================================= */
+  function toggleLangPopover(force = null) {
+    const pop = document.getElementById('lang-popover');
+    const open = force !== null ? force : !pop.classList.contains('open');
+    pop.classList.toggle('open', open);
+    if (open) {
+      document.getElementById('lang-search').value = '';
+      renderLangPicker('');
+      setTimeout(() => document.getElementById('lang-search').focus(), 10);
+    }
+  }
+
+  function renderLangPicker(filter) {
+    const q = filter.trim().toLowerCase();
+    const curPath = state.panes[state.activePane].activeTab;
+    const curLang = curPath ? getFileLang(curPath) : '';
+    document.getElementById('lang-list').innerHTML = LANGUAGES
+      .filter(l => !q || l.name.toLowerCase().includes(q) || l.id.includes(q))
+      .map(l => `<div class="lang-opt${l.id === curLang ? ' active' : ''}" data-lang="${l.id}">
+        <span>${escHtml(l.name)}</span>
+        <span class="lang-ext">${escHtml(l.exts[0] || '')}</span>
+      </div>`).join('');
+  }
+
+
+  function createQuickBlankFile(baseName, initialContent = '') {
+    let name = baseName;
+    let n = 2;
+    while (state.files.has(name)) {
+      const dot = baseName.lastIndexOf('.');
+      name = dot !== -1 ? `${baseName.slice(0, dot)}_${n}${baseName.slice(dot)}` : `${baseName}_${n}`;
+      n++;
+    }
+    state.files.set(name, { content: initialContent, binary: false, savedContent: initialContent, langOverride: null });
+    buildFlatTree();
+    openFile(name, state.activePane);
+    scheduleAutoSave();
+  }
+
+  function copyAllCode() {
+    const dom = paneDom[state.activePane];
+    if (!dom) { showToast('コピーするファイルを開いてください'); return; }
+    const text = dom.ta.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('コードをすべてコピーしました')).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const tmp = document.createElement('textarea');
+    tmp.value = text;
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.appendChild(tmp);
+    tmp.select();
+    try { document.execCommand('copy'); showToast('コードをすべてコピーしました'); } catch (_) { showToast('コピーに失敗しました'); }
+    tmp.remove();
+  }
+
+  function handleTouchKey(btn) {
+    const dom = paneDom[state.activePane];
+    if (!dom) return;
+    const ta = dom.ta;
+    ta.focus();
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    if (btn.dataset.key === 'TAB') {
+      const indentStr = state.useTabs ? '\t' : ' '.repeat(state.tabSize);
+      replaceTextRange(state.activePane, start, end, indentStr);
+    } else if (btn.dataset.pair) {
+      const [o, c] = btn.dataset.pair.split('');
+      const sel = ta.value.slice(start, end);
+      replaceTextRange(state.activePane, start, end, o + sel + c);
+      ta.selectionStart = start + 1;
+      ta.selectionEnd = start + 1 + sel.length;
+    } else if (btn.dataset.ins !== undefined) {
+      replaceTextRange(state.activePane, start, end, btn.dataset.ins);
+    } else if (btn.dataset.move) {
+      const delta = parseInt(btn.dataset.move, 10);
+      const next = Math.max(0, Math.min(ta.value.length, start + delta));
+      ta.selectionStart = ta.selectionEnd = next;
+      syncCursorState(state.activePane);
+    }
+  }
+
+  function setupIpadViewport() {
+    const updateH = () => {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', h + 'px');
+    };
+    updateH();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateH);
+      window.visualViewport.addEventListener('scroll', updateH);
+    }
+    window.addEventListener('resize', updateH);
+    const isTouch = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+    if (isTouch) {
+      document.getElementById('touch-key-bar').classList.add('open');
+      if (window.innerWidth <= 900) toggleSidebar(false);
+    }
+  }
+
+  /* =========================================================================
+   * 16. イベント設定＆ショートカット
+   * ========================================================================= */
+  function wireEvents() {
+    document.getElementById('act-explorer').addEventListener('click', () => toggleSidebar(null, 'explorer'));
+    document.getElementById('act-search').addEventListener('click', () => toggleSidebar(null, 'search'));
+    document.getElementById('act-runner').addEventListener('click', () => openRunnerDrawer(!state.runnerOpen));
+    document.getElementById('act-palette').addEventListener('click', () => openPalette('>'));
+    document.getElementById('act-open-folder').addEventListener('click', openLocalFilesOrFolder);
+    document.getElementById('act-zen').addEventListener('click', () => toggleZenMode());
+    document.getElementById('act-help').addEventListener('click', () => document.getElementById('help-modal').classList.add('open'));
+    document.getElementById('btn-help-close').addEventListener('click', () => document.getElementById('help-modal').classList.remove('open'));
+    document.getElementById('help-modal').addEventListener('click', (e) => { if (e.target.id === 'help-modal') e.target.classList.remove('open'); });
+    document.getElementById('zen-exit-btn').addEventListener('click', () => toggleZenMode(false));
+
+    document.getElementById('btn-new-file').addEventListener('click', () => promptCreateFile(''));
+    document.getElementById('btn-new-folder').addEventListener('click', () => promptCreateFolder(''));
+    document.getElementById('btn-collapse-all').addEventListener('click', () => { state.expandedFolders.clear(); buildFlatTree(); });
+
+    document.getElementById('tree-viewport').addEventListener('scroll', renderVirtualTree);
+    document.getElementById('tree-rows').addEventListener('click', (e) => {
+      const actBtn = e.target.closest('.tree-act');
+      if (actBtn) {
+        e.stopPropagation();
+        const p = actBtn.dataset.path;
+        if (actBtn.dataset.act === 'newfile') promptCreateFile(p);
+        else if (actBtn.dataset.act === 'rename') promptRenameFile(p);
+        else if (actBtn.dataset.act === 'delete') promptDeletePath(p, state.folders.has(p) && !state.files.has(p));
+        return;
+      }
+      const row = e.target.closest('.tree-row');
+      if (!row) return;
+      const p = row.dataset.path;
+      state.selectedTreePath = p;
+      if (row.dataset.type === 'dir') {
+        if (state.expandedFolders.has(p)) state.expandedFolders.delete(p);
+        else state.expandedFolders.add(p);
+        buildFlatTree();
+      } else {
+        openFile(p, state.activePane);
+      }
+    });
+
+    // サイドバー幅リサイズ
+    const resizer = document.getElementById('sidebar-resizer');
+    const sidebar = document.getElementById('sidebar');
+    resizer.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      resizer.classList.add('dragging');
+      const startX = e.clientX, startW = sidebar.getBoundingClientRect().width;
+      const onMove = (ev) => { sidebar.style.width = Math.max(180, Math.min(460, startW + (ev.clientX - startX))) + 'px'; };
+      const onUp = () => {
+        resizer.classList.remove('dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    // プロジェクト検索
+    document.getElementById('search-query').addEventListener('input', runProjectSearch);
+    document.getElementById('btn-clear-search').addEventListener('click', () => {
+      document.getElementById('search-query').value = '';
+      document.getElementById('replace-query').value = '';
+      runProjectSearch();
+    });
+    document.getElementById('btn-replace-all').addEventListener('click', replaceAllInProject);
+    const bindFlag = (elId, mapKey) => {
+      document.getElementById(elId).addEventListener('click', (e) => {
+        state.searchFlags[mapKey] = !state.searchFlags[mapKey];
+        e.currentTarget.classList.toggle('active', state.searchFlags[mapKey]);
+        runProjectSearch();
+      });
+    };
+    bindFlag('flag-case', 'caseSensitive');
+    bindFlag('flag-word', 'wholeWord');
+    bindFlag('flag-regex', 'regex');
+    document.getElementById('search-results').addEventListener('click', (e) => {
+      const m = e.target.closest('.sr-match');
+      if (m) openFile(m.dataset.path, state.activePane, parseInt(m.dataset.line, 10), 1);
+    });
+
+    // ファイル内検索バー
+    document.getElementById('find-input').addEventListener('input', runInFileFind);
+    document.getElementById('find-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); selectFindMatch(e.shiftKey ? -1 : 1); }
+      if (e.key === 'Escape') openFindBar(false);
+    });
+    document.getElementById('btn-find-prev').addEventListener('click', () => selectFindMatch(-1));
+    document.getElementById('btn-find-next').addEventListener('click', () => selectFindMatch(1));
+    document.getElementById('btn-find-close').addEventListener('click', () => openFindBar(false));
+    document.getElementById('btn-find-replace-one').addEventListener('click', () => replaceInFile(false));
+    document.getElementById('btn-find-replace-all').addEventListener('click', () => replaceInFile(true));
+
+    // タブ操作＆ドラッグ並び替え
+    [0, 1].forEach(paneIdx => {
+      const strip = document.getElementById(`tabs-${paneIdx}`);
+      strip.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('.tab-close-btn');
+        if (closeBtn) { e.stopPropagation(); closeTab(paneIdx, closeBtn.dataset.close); return; }
+        const pinBtn = e.target.closest('.tab-pin-btn');
+        if (pinBtn) { e.stopPropagation(); togglePinTab(paneIdx, pinBtn.dataset.pin); return; }
+        const tab = e.target.closest('.tab-item');
+        if (tab) openFile(tab.dataset.path, paneIdx);
+      });
+      strip.addEventListener('dragstart', (e) => {
+        const tab = e.target.closest('.tab-item');
+        if (tab) dragTabInfo = { paneIdx, path: tab.dataset.path };
+      });
+      strip.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const tab = e.target.closest('.tab-item');
+        strip.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        if (tab) tab.classList.add('drag-over');
+      });
+      strip.addEventListener('drop', (e) => {
+        e.preventDefault();
+        strip.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        const target = e.target.closest('.tab-item');
+        if (!dragTabInfo || !target) return;
+        const fromPane = state.panes[dragTabInfo.paneIdx];
+        const toPane = state.panes[paneIdx];
+        const targetPath = target.dataset.path;
+        if (dragTabInfo.paneIdx === paneIdx && dragTabInfo.path === targetPath) return;
+        fromPane.tabs = fromPane.tabs.filter(t => t !== dragTabInfo.path);
+        const idx = toPane.tabs.indexOf(targetPath);
+        if (!toPane.tabs.includes(dragTabInfo.path)) toPane.tabs.splice(idx, 0, dragTabInfo.path);
+        toPane.activeTab = dragTabInfo.path;
+        if (fromPane.activeTab === dragTabInfo.path && dragTabInfo.paneIdx !== paneIdx) {
+          fromPane.activeTab = fromPane.tabs[0] || null;
+        }
+        dragTabInfo = null;
+        renderTabs(0); renderPaneEditor(0);
+        if (state.splitMode !== 'none') { renderTabs(1); renderPaneEditor(1); }
+      });
+    });
+
+    // エディタクイック操作ボタン
+    
+    document.getElementById('sidebar-backdrop').addEventListener('click', () => toggleSidebar(false));
+    document.getElementById('btn-tab-new').addEventListener('click', () => promptCreateFile(''));
+    document.getElementById('btn-copy-all').addEventListener('click', copyAllCode);
+    document.getElementById('st-touchbar').addEventListener('click', () => {
+      document.getElementById('touch-key-bar').classList.toggle('open');
+    });
+    document.getElementById('touch-key-bar').addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.tkey');
+      if (!btn) return;
+      e.preventDefault();
+      handleTouchKey(btn);
+    });
+    document.getElementById('btn-preview-modal-close').addEventListener('click', () => {
+      document.getElementById('preview-modal').classList.remove('open');
+      document.getElementById('preview-iframe').srcdoc = '';
+    });
+    document.getElementById('btn-undo').addEventListener('click', () => performUndo());
+    document.getElementById('btn-redo').addEventListener('click', () => performRedo());
+    document.getElementById('btn-find-open').addEventListener('click', () => openFindBar(true));
+    document.getElementById('btn-format').addEventListener('click', () => formatActiveFile());
+    document.getElementById('btn-save').addEventListener('click', () => saveActiveFile());
+    document.getElementById('btn-download-file').addEventListener('click', downloadActiveFile);
+    document.getElementById('btn-jump-back').addEventListener('click', () => navigateJump(-1));
+    document.getElementById('btn-jump-fwd').addEventListener('click', () => navigateJump(1));
+    document.getElementById('btn-split-v').addEventListener('click', () => setSplitMode('vertical'));
+    document.getElementById('btn-split-h').addEventListener('click', () => setSplitMode('horizontal'));
+    document.getElementById('btn-close-split').addEventListener('click', () => setSplitMode('none'));
+
+    // ランナー
+    document.getElementById('btn-runner-run').addEventListener('click', runActiveFile);
+    document.getElementById('btn-runner-stop').addEventListener('click', stopRunningProcess);
+    document.getElementById('btn-runner-clear').addEventListener('click', () => { document.getElementById('runner-output').innerHTML = ''; });
+    document.getElementById('btn-runner-close').addEventListener('click', () => openRunnerDrawer(false));
+
+    // ステータスバー
+    document.getElementById('st-sidebar').addEventListener('click', () => toggleSidebar());
+    document.getElementById('st-cursor').addEventListener('click', async () => {
+      const val = await openDialog({ title: '指定行へジャンプ', inputValue: String(getActiveLineCol(state.activePane).line), okLabel: '移動' });
+      if (val) jumpToLine(state.activePane, parseInt(val, 10) || 1, 1);
+    });
+    document.getElementById('st-bookmarks').addEventListener('click', jumpToNextBookmark);
+    document.getElementById('st-font-dec').addEventListener('click', () => applyFontSize(state.fontSize - 1));
+    document.getElementById('st-font-inc').addEventListener('click', () => applyFontSize(state.fontSize + 1));
+    document.getElementById('st-wrap').addEventListener('click', toggleWordWrap);
+    document.getElementById('st-indent').addEventListener('click', () => {
+      if (!state.useTabs && state.tabSize === 2) state.tabSize = 4;
+      else if (!state.useTabs && state.tabSize === 4) { state.useTabs = true; state.tabSize = 4; }
+      else { state.useTabs = false; state.tabSize = 2; }
+      updateStatusBar();
+      renderPaneEditor(0);
+      if (state.splitMode !== 'none') renderPaneEditor(1);
+    });
+    document.getElementById('st-lang').addEventListener('click', (e) => { e.stopPropagation(); toggleLangPopover(); });
+    document.getElementById('st-theme').addEventListener('click', toggleTheme);
+    document.getElementById('st-run').addEventListener('click', runActiveFile);
+    document.getElementById('st-preview').addEventListener('click', () => openStandalonePreview());
+
+    // 言語ピッカー
+    document.getElementById('lang-search').addEventListener('input', (e) => renderLangPicker(e.target.value));
+    document.getElementById('lang-list').addEventListener('click', (e) => {
+      const opt = e.target.closest('.lang-opt');
+      if (!opt) return;
+      const path = state.panes[state.activePane].activeTab;
+      if (path && state.files.has(path)) {
+        state.files.get(path).langOverride = opt.dataset.lang;
+        renderTabs(state.activePane);
+        renderVirtualTree();
+        updateEditorVisuals(state.activePane);
+        updateStatusBar();
+      }
+      toggleLangPopover(false);
+    });
+
+    document.getElementById('autocomplete-box').addEventListener('click', (e) => {
+      const it = e.target.closest('.ac-item');
+      if (!it) return;
+      acIdx = parseInt(it.dataset.idx, 10);
+      applySelectedAutocomplete(state.activePane);
+    });
+
+    // コマンドパレット
+    document.getElementById('palette-modal').addEventListener('click', (e) => { if (e.target.id === 'palette-modal') closePalette(); });
+    document.getElementById('palette-input').addEventListener('input', renderPaletteItems);
+    document.getElementById('palette-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closePalette(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (palItems.length === 0) return;
+        palIdx = (palIdx + (e.key === 'ArrowDown' ? 1 : -1) + palItems.length) % palItems.length;
+        const rows = document.querySelectorAll('.palette-item');
+        rows.forEach((r, i) => r.classList.toggle('selected', i === palIdx));
+        if (rows[palIdx]) rows[palIdx].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter' && palItems[palIdx]) {
+        e.preventDefault();
+        const act = palItems[palIdx].action;
+        closePalette();
+        act();
+      }
+    });
+    document.getElementById('palette-list').addEventListener('click', (e) => {
+      const item = e.target.closest('.palette-item');
+      if (!item) return;
+      const act = palItems[parseInt(item.dataset.idx, 10)]?.action;
+      closePalette();
+      if (act) act();
+    });
+
+    // 汎用ダイアログ
+    document.getElementById('dialog-cancel').addEventListener('click', () => closeDialog(null));
+    document.getElementById('dialog-ok').addEventListener('click', () => {
+      const inp = document.getElementById('dialog-input');
+      closeDialog(inp.style.display === 'none' ? true : inp.value);
+    });
+    document.getElementById('dialog-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('dialog-ok').click();
+      if (e.key === 'Escape') closeDialog(null);
+    });
+
+    // ローカルファイル読込
+    document.getElementById('hidden-file-input').addEventListener('change', async (e) => {
+      const files = [...e.target.files];
+      for (const file of files) {
+        const isBin = file.name.toLowerCase().endsWith('.wasm');
+        if (isBin) {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          state.files.set(file.name, { content: buf, binary: true, savedContent: buf, langOverride: null });
+        } else {
+          const text = await file.text();
+          state.files.set(file.name, { content: text, binary: false, savedContent: text, langOverride: null });
+        }
+      }
+      if (files.length > 0) {
+        buildFlatTree();
+        openFile(files[0].name);
+        scheduleAutoSave();
+        showToast(`${files.length}件 のファイルを読み込みました`);
+      }
+      e.target.value = '';
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#lang-popover') && !e.target.closest('#st-lang')) toggleLangPopover(false);
+      if (!e.target.closest('#autocomplete-box')) hideAutocomplete();
+    });
+
+    // グローバルショートカット
+    document.addEventListener('keydown', (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.key === 'Escape') {
+        if (state.zenMode) { toggleZenMode(false); return; }
+        if (document.getElementById('find-bar').classList.contains('open')) { openFindBar(false); return; }
+        if (document.getElementById('help-modal').classList.contains('open')) { document.getElementById('help-modal').classList.remove('open'); return; }
+      }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); openPalette('>'); return; }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); openPalette(''); return; }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleSidebar(true, 'search'); return; }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); openFindBar(true); return; }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 't') { e.preventDefault(); reopenClosedTab(); return; }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); openStandalonePreview(); return; }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); toggleZenMode(); return; }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        const path = state.panes[state.activePane].activeTab;
+        if (path) { toggleBookmark(path, getActiveLineCol(state.activePane).line); updateEditorVisuals(state.activePane); updateStatusBar(); }
+        return;
+      }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleSidebar(); return; }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); openRunnerDrawer(!state.runnerOpen); return; }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); document.getElementById('st-cursor').click(); return; }
+      if (mod && e.key === 'Enter') { e.preventDefault(); runActiveFile(); return; }
+      if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); navigateJump(-1); return; }
+      if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); navigateJump(1); return; }
+      if (e.key === 'F2') { e.preventDefault(); jumpToNextBookmark(); return; }
+    });
+  }
+
+  /* =========================================================================
+   * 17. 起動
+   * ========================================================================= */
+  initWorkspace();
+  wireEvents();
+  buildFlatTree();
+  renderTabs(0);
+  renderPaneEditor(0);
+  updateStatusBar();
+  setupIpadViewport();
+})();
+</script>
+</body>
+</html>
